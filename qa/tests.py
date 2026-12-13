@@ -51,6 +51,10 @@ class Smoke(TestCase):
         self.client.post(f"/projects/{self.p.pk}/settings/?tab=notifications", {"do": "notify_save", "webhook_url": "http://127.0.0.1/x"})
         self.assertEqual(self.p.notify.webhook_url, "")
 
+    def test_media_needs_login(self):
+        self.client.logout()
+        self.assertEqual(self.client.get("/media/issues/a.png").status_code, 302)
+
     def test_discord(self):
         url = "https://discord.com/api/webhooks/123/abc-DEF"
         self.client.post(f"/projects/{self.p.pk}/settings/?tab=notifications", {"do": "notify_save", "webhook_url": url, "enabled": "on"})

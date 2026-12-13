@@ -1,8 +1,12 @@
 from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import include, path
+from django.contrib.auth.decorators import login_required
+from django.urls import include, path, re_path
+from django.views.static import serve
 
-urlpatterns = [path("admin/", admin.site.urls), path("", include("qa.urls"))]
-# ponytail: 업로드 이미지를 장고가 직접 내준다. 서버에 올릴 땐 nginx 로 /media/ 를 내보낸다
-urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    # 업로드 이미지는 로그인한 사람만 본다. ponytail: 장고가 직접 내준다(팀 규모에선 충분). 느려지면 nginx 로 옮긴다
+    re_path(r"^media/(?P<path>.*)$", login_required(serve), {"document_root": settings.MEDIA_ROOT}),
+    path("", include("qa.urls")),
+]
