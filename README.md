@@ -8,11 +8,11 @@ PROT 팀이 함께 쓰는 QA 제보 게시판 + 공유 일정. (Django, SQLite)
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python manage.py migrate
-.venv/bin/python manage.py seed_demo   # 샘플 데이터. 계정 admin / admin1234
+.venv/bin/python manage.py createsuperuser   # 운영 관리자 계정
 .venv/bin/python manage.py runserver
 ```
 
-http://127.0.0.1:8000 에서 로그인한다.
+http://127.0.0.1:8000/admin/ 에서 프로젝트(Project)를 만들고, 멤버(Member)로 나를 관리자로 넣은 뒤 http://127.0.0.1:8000 에서 쓴다.
 
 ## 멤버 추가
 

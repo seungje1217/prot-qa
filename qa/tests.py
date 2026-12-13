@@ -58,3 +58,47 @@ class Smoke(TestCase):
             self.client.post(f"/projects/{self.p.pk}/issues/new/", {"category": self.cat.pk, "title": "t", "body": "b", "priority": "low"})
         self.assertEqual(post.call_args[0][0], url)
         self.assertEqual(self.p.notifications.get().state, "sent")
+
+
+class More(TestCase):
+    def setUp(self):
+        U = get_user_model()
+        self.me = U.objects.create_user("a", password="pw123456", first_name="에이")
+        self.p = Project.objects.create(name="P")
+        Member.objects.create(project=self.p, user=self.me, role="admin")
+        self.cat = Category.objects.create(project=self.p, name="Web")
+        self.i = Issue.objects.create(project=self.p, author=self.me, category=self.cat, title="t", body="b")
+        self.client.force_login(self.me)
+
+    def test_actions_and_settings(self):
+        a = f"/issues/{self.i.pk}/action/"
+        self.client.post(a, {"action": "status", "status": "hold", "reason": "사유"})
+        self.i.refresh_from_db()
+        self.assertEqual((self.i.status, self.i.comments.count()), ("hold", 1))
+        self.client.post(a, {"action": "assign", "assignee": self.me.pk})
+        self.client.post(a, {"action": "status", "status": "done"})
+        self.i.refresh_from_db()
+        self.assertEqual((self.i.assignee, self.i.status), (self.me, "done"))
+        s = f"/projects/{self.p.pk}/settings/"
+        self.client.post(s, {"do": "cat_add", "name": "iOS", "color": "#db2777"})
+        self.client.post(s, {"do": "cat_del", "id": self.cat.pk})
+        self.assertEqual(list(self.p.categories.filter(active=True).values_list("name", flat=True)), ["iOS"])
+        self.i.refresh_from_db()
+        self.assertEqual(self.i.category, self.cat)  # 지워도 기존 제보 카테고리는 남는다
+        self.client.post(f"/projects/{self.p.pk}/calendar/new/", {"title": "x", "start_date": "2026-12-20", "end_date": "2026-12-22", "all_day": "on"})
+        e = self.p.events.get()
+        self.client.post(f"/projects/{self.p.pk}/calendar/{e.pk}/cancel/")
+        e.refresh_from_db()
+        self.assertTrue(e.cancelled)
+        self.client.post(a, {"action": "delete"})
+        self.assertEqual(Issue.objects.count(), 0)
+
+    def test_digest(self):
+        from django.core.management import call_command
+        from .models import NotifyConfig
+        NotifyConfig.objects.create(project=self.p, webhook_url="https://discord.com/api/webhooks/1/a", enabled=True,
+                                    digest_enabled=True, digest_days="0,1,2,3,4,5,6", digest_hour=0)
+        with mock.patch("qa.notify.post") as post:
+            call_command("send_digest")
+            call_command("send_digest")  # 같은 날 두 번째는 보내지 않는다
+        self.assertEqual(post.call_count, 1)
