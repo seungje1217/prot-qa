@@ -58,6 +58,12 @@ class Smoke(TestCase):
             self.client.post(f"/projects/{self.p.pk}/issues/new/", {"category": self.cat.pk, "title": "t", "body": "b", "priority": "low"})
         self.assertEqual(post.call_args[0][0], url)
         self.assertEqual(self.p.notifications.get().state, "sent")
+        with mock.patch("qa.notify.post") as post:
+            self.client.post(f"/projects/{self.p.pk}/calendar/new/", {"title": "배포", "start_date": "2026-12-20", "all_day": "on"})
+            e = self.p.events.get()
+            self.client.post(f"/projects/{self.p.pk}/calendar/{e.pk}/cancel/")
+        self.assertEqual(post.call_count, 2)  # 새 일정 + 취소
+        self.assertIn("배포", post.call_args_list[0][0][1]["embeds"][0]["title"])
 
 
 class More(TestCase):

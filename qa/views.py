@@ -320,6 +320,7 @@ def event_form(request, pid, eid=None):
         elif not start or end < start:
             errors = "날짜와 시간을 확인해 주세요. 종료일은 시작일보다 빠를 수 없습니다."
         else:
+            is_new = event is None
             e = event or Event(project=project, creator=request.user)
             e.title, e.kind = title, p.get("kind", "").strip()[:30]
             e.color = p["color"] if HEX.match(p.get("color", "")) else "#2563eb"
@@ -328,6 +329,8 @@ def event_form(request, pid, eid=None):
             e.save()
             e.participants.set(members_of(project).filter(pk__in=p.getlist("participants")))
             e.issues.set(project.issues.filter(pk__in=p.getlist("issues")))
+            if is_new:
+                notify.event_event(e, f"새 일정 · {name(request.user)}")
             return redirect(f"/projects/{pid}/calendar/?month={start:%Y-%m}&day={start}")
     return render(request, "qa/event_form.html", {
         "project": project, "active": "calendar", "event": event, "errors": errors,
@@ -347,6 +350,7 @@ def event_cancel(request, pid, eid):
     e = get_object_or_404(Event, pk=eid, project=project)
     e.cancelled = not e.cancelled
     e.save()
+    notify.event_event(e, ("일정 취소 · " if e.cancelled else "일정 취소 해제 · ") + name(request.user))
     return redirect(f"/projects/{pid}/calendar/?month={e.start_date:%Y-%m}&day={e.start_date}")
 
 

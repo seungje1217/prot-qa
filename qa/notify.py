@@ -84,3 +84,20 @@ def digest(project, force=False):
         fields.append({"name": f"{cfg.stale_days}일 넘게 멈춘 확인 중 {len(stale)}건", "value": lines(stale)})
     payload = {"embeds": [{"title": f"{project.name} 매일 리마인드", "color": 0x0F766E, "fields": fields}]}
     return send(project, f"{project.name} 매일 리마인드", payload, force=force)
+
+
+def event_event(event, headline):
+    """일정이 올라오거나 취소되면 알린다."""
+    when = f"{event.start_date:%Y.%m.%d}" + (f" ~ {event.end_date:%m.%d}" if event.end_date != event.start_date else "")
+    when += f" {event.start_time:%H:%M}" if event.start_time else " (종일)"
+    fields = [{"name": "날짜", "value": when, "inline": True}]
+    if event.kind:
+        fields.append({"name": "유형", "value": event.kind, "inline": True})
+    if event.location:
+        fields.append({"name": "장소", "value": event.location[:200], "inline": True})
+    payload = {"embeds": [{
+        "title": f"📅 {event.title}"[:250],
+        "url": f"{settings.SITE_URL}/projects/{event.project_id}/calendar/?month={event.start_date:%Y-%m}&day={event.start_date}",
+        "description": f"**{headline}**" + (f"\n{event.description[:300]}" if event.description else ""),
+        "color": int(event.color.lstrip("#"), 16), "fields": fields}]}
+    send(event.project, f"일정 {event.title}", payload)
