@@ -1,0 +1,12 @@
+{% load static %}<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>로그인 · PROT-QA</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="{% static 'qa/app.css' %}"></head><body>
+<div class="login"><div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>PROT-QA</div>
+<p class="sub-t" style="text-align:center;margin-bottom:20px">팀의 QA 작업실</p>
+<form class="card" method="post">{% csrf_token %}
+  {% if form.errors %}<div class="msg error">아이디 또는 비밀번호를 확인해 주세요.</div>{% endif %}
+  <label class="f" style="margin-top:0">아이디</label><input type="text" name="username" autofocus autocomplete="username">
+  <label class="f">비밀번호</label><input type="password" name="password" autocomplete="current-password">
+  <input type="hidden" name="next" value="{{ next }}">
+  <button class="btn pri block" style="margin-top:22px">로그인</button>
+</form></div></body></html>

@@ -1,0 +1,36 @@
+{% extends "qa/base.html" %}
+{% block title %}{{ project.name }} QA · PROT-QA{% endblock %}
+{% block crumb %}<a href="/">프로젝트</a><span>/</span><a href="{% url 'issues' project.pk %}">{{ project.name }}</a><span>/</span><b>QA</b>{% endblock %}
+{% block body %}
+<div class="head"><div><h1>{{ project.name }}</h1><p class="sub-t">{{ project.description }}</p></div>
+  <a class="btn pri" href="{% url 'issue_new' project.pk %}">새 제보</a></div>
+{% include "qa/_tabs.html" %}
+<div class="card">
+  <div class="stabs">{% for key, label, n in tabs %}<a class="{% if tab == key %}on{% endif %}" href="?s={{ key }}">{{ label }}<span class="n">{{ n }}</span></a>{% endfor %}</div>
+  <form class="filters" method="get">
+    <input type="hidden" name="s" value="{{ tab }}">
+    <input type="text" name="q" value="{{ g.q }}" placeholder="제목이나 내용으로 검색">
+    <select name="cat"><option value="">모든 카테고리</option>{% for c in categories %}<option value="{{ c.pk }}" {% if g.cat == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+    <select name="who"><option value="">모든 담당자</option><option value="none" {% if g.who == "none" %}selected{% endif %}>미배정</option>{% for m in members %}<option value="{{ m.pk }}" {% if g.who == m.pk|stringformat:"s" %}selected{% endif %}>{{ m.first_name|default:m.username }}</option>{% endfor %}</select>
+    <select name="pri"><option value="">모든 우선순위</option>{% for k, l in priorities %}<option value="{{ k }}" {% if g.pri == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    <label class="btn"><input type="checkbox" name="mine" value="1" {% if g.mine %}checked{% endif %} onchange="this.form.submit()" style="display:none"><span {% if g.mine %}style="color:var(--teal)"{% endif %}>내 담당</span></label>
+    <button class="btn">검색</button>
+  </form>
+  {% if page.object_list %}
+  <table class="list"><thead><tr><th>상태</th><th>제보</th><th>카테고리</th><th class="hide-m">우선순위</th><th class="hide-m">담당자</th><th class="hide-m">작성자</th><th class="hide-m">최근 변경</th></tr></thead><tbody>
+  {% for i in page %}<tr>
+    <td><span class="chip s-{{ i.status }}">{{ i.get_status_display }}</span></td>
+    <td><a class="t" href="{% url 'issue' i.pk %}"><em>#{{ i.number }}</em>{{ i.title }}</a>{% if i.ncomments %}<div class="c">댓글 {{ i.ncomments }}</div>{% endif %}</td>
+    <td>{% if i.category %}<span class="chip cat"><span class="dot" style="background:{{ i.category.color }}"></span>{{ i.category.name }}</span>{% endif %}</td>
+    <td class="hide-m">{{ i.get_priority_display }}</td>
+    <td class="hide-m muted">{{ i.assignee_name }}</td>
+    <td class="hide-m muted">{{ i.author.first_name|default:i.author.username }}</td>
+    <td class="hide-m muted">{{ i.updated|date:"m.d H:i" }}</td></tr>{% endfor %}
+  </tbody></table>
+  {% if page.paginator.num_pages > 1 %}<div class="pager">
+    {% if page.has_previous %}<a class="btn sm" href="?{{ qs }}&page={{ page.previous_page_number }}">이전</a>{% endif %}
+    <span class="btn sm" style="border:0">{{ page.number }} / {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="btn sm" href="?{{ qs }}&page={{ page.next_page_number }}">다음</a>{% endif %}</div>{% endif %}
+  {% else %}<div class="empty">조건에 맞는 제보가 없습니다.</div>{% endif %}
+</div>
+{% endblock %}

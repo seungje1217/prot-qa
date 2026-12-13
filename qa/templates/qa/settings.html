@@ -1,0 +1,63 @@
+{% extends "qa/base.html" %}
+{% block title %}프로젝트 설정 · PROT-QA{% endblock %}
+{% block crumb %}<a href="/">프로젝트</a><span>/</span><a href="{% url 'issues' project.pk %}">{{ project.name }}</a><span>/</span><b>프로젝트 설정</b>{% endblock %}
+{% block body %}
+<div class="head"><div><small class="muted">{{ project.name }}</small><h1>프로젝트 설정</h1><p class="sub-t">멤버, 카테고리, 디스코드 알림을 관리합니다.</p></div><a class="btn" href="{% url 'issues' project.pk %}">QA 목록</a></div>
+<nav class="card tabs">
+  <a class="{% if tab == 'members' %}on{% endif %}" href="?tab=members">멤버</a><a class="{% if tab == 'categories' %}on{% endif %}" href="?tab=categories">카테고리</a>
+  <a class="{% if tab == 'notifications' %}on{% endif %}" href="?tab=notifications">알림</a><a class="{% if tab == 'general' %}on{% endif %}" href="?tab=general">일반</a></nav>
+<div class="split">
+{% if tab == "categories" %}
+<div class="card pad"><h3 style="margin-top:0">프로젝트 카테고리 <span class="chip" style="background:#eef1f6">{{ categories|length }}</span></h3>
+  <p class="sub-t">Web, Android, iOS처럼 제보를 분류하고 색상을 지정하세요. 삭제해도 기존 제보의 카테고리와 색상은 남습니다.</p>
+  {% if is_admin %}<form method="post" class="row" style="margin:16px 0">{% csrf_token %}<input type="hidden" name="do" value="cat_add"><input class="grow" type="text" name="name" placeholder="카테고리 이름" maxlength="30" required><input type="color" name="color" value="#2563eb" style="width:44px;height:38px;padding:0;border:0;background:none"><button class="btn pri">카테고리 추가</button></form>{% endif %}
+  {% for c in categories %}<div class="crow"><span class="dot" style="background:{{ c.color }}"></span><b class="grow">{{ c.name }}</b>
+    {% if is_admin %}<form method="post" data-confirm="'{{ c.name }}' 카테고리를 삭제할까요? 기존 제보에는 그대로 남습니다.">{% csrf_token %}<input type="hidden" name="do" value="cat_del"><input type="hidden" name="id" value="{{ c.pk }}"><button class="btn sm danger">삭제</button></form>{% endif %}</div>{% endfor %}</div>
+
+{% elif tab == "notifications" %}
+<div class="card pad"><div class="row"><h3 style="margin:0">디스코드 연결</h3><span class="chip {% if cfg.enabled %}s-done{% else %}s-hold{% endif %}">알림 {% if cfg.enabled %}켜짐{% else %}꺼짐{% endif %}</span>{% if cfg.last_success %}<small class="muted">최근 전송 성공 {{ cfg.last_success|date:"m.d H:i" }}</small>{% endif %}</div>
+  <p class="sub-t">새 제보·상태 변경·담당 지정·댓글을 받을 디스코드 채널을 등록하세요. 채널 설정 → 연동 → 웹후크에서 만든 주소를 붙여 넣으면 됩니다.</p>
+  {% if is_admin %}<form method="post">{% csrf_token %}<input type="hidden" name="do" value="notify_save">
+    <div class="row"><div class="grow"><label class="f">서버 표시명</label><input type="text" name="server_label" value="{{ cfg.server_label }}"></div><div class="grow"><label class="f">채널 표시명</label><input type="text" name="channel_label" value="{{ cfg.channel_label }}"></div></div>
+    <p class="hint">표시명은 구분용입니다. 수신 채널은 웹후크에 연결된 채널입니다.</p>
+    <label class="f">웹후크 URL</label><input type="url" name="webhook_url" placeholder="https://discord.com/api/webhooks/…" autocomplete="off">
+    <p class="hint">{% if cfg.webhook_url %}기존 연결을 유지하려면 비워 두세요. 저장한 URL은 다시 표시하지 않습니다.{% else %}아직 연결된 웹후크가 없습니다.{% endif %}</p>
+    <label class="row f" style="gap:8px"><input type="checkbox" name="enabled" {% if cfg.enabled %}checked{% endif %}> 이 프로젝트의 디스코드 알림 켜기</label>
+    <div class="row" style="margin-top:14px"><button class="btn pri">디스코드 설정 저장</button></div></form>
+  {% if cfg.webhook_url %}<div class="row" style="margin-top:10px"><form method="post">{% csrf_token %}<input type="hidden" name="do" value="notify_test"><button class="btn">테스트 알림 보내기</button></form>
+    <form method="post" data-confirm="연결을 해제할까요?">{% csrf_token %}<input type="hidden" name="do" value="notify_off"><button class="btn danger">연결 해제</button></form></div>{% endif %}
+  {% else %}<div class="note">알림 설정은 프로젝트 관리자만 바꿀 수 있습니다.</div>{% endif %}
+  <p class="hint">꺼져 있는 동안의 알림은 나중에 발송하지 않습니다.</p></div>
+
+{% if cfg.webhook_url and is_admin %}<div class="card pad" style="margin-top:18px"><div class="row"><h3 style="margin:0">매일 리마인드 요약</h3><span class="chip {% if cfg.digest_enabled %}s-done{% else %}s-hold{% endif %}">{% if cfg.digest_enabled %}켜짐{% else %}꺼짐{% endif %}</span></div>
+  <p class="sub-t">정한 요일과 시각에 담당자가 없는 접수와 오래 멈춘 확인 중 제보를 모아 보냅니다. 알릴 제보가 없는 날은 보내지 않습니다.</p>
+  <form method="post">{% csrf_token %}<input type="hidden" name="do" value="digest_save">
+    <label class="row f" style="gap:8px"><input type="checkbox" name="digest_enabled" {% if cfg.digest_enabled %}checked{% endif %}> 매일 리마인드 요약 보내기</label>
+    <label class="f">보내는 요일</label><div class="checks">{% for i, d in days %}<label><input type="checkbox" name="days" value="{{ i }}" {% if i|stringformat:"s" in chosen_days %}checked{% endif %}> {{ d }}</label>{% endfor %}</div>
+    <div class="row"><div class="grow"><label class="f">보내는 시각</label><select name="hour">{% for h in hours %}<option value="{{ h }}" {% if cfg.digest_hour == h %}selected{% endif %}>{{ h|stringformat:"02d" }}:00</option>{% endfor %}</select></div>
+      <div class="grow"><label class="f">변동 없는 확인 중 기준(일)</label><input type="number" name="stale_days" min="1" max="90" value="{{ cfg.stale_days }}"></div></div>
+    <p class="hint">한국 시간 기준입니다. 서버에서 <code>python manage.py send_digest</code> 를 5분마다 돌려야 정해진 시각에 갑니다.</p>
+    <div class="row" style="margin-top:14px"><button class="btn pri">요약 설정 저장</button></div></form>
+  <form method="post" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="do" value="digest_now"><button class="btn">지금 보내 보기</button></form></div>{% endif %}
+
+<div class="card pad" style="margin-top:18px"><h3 style="margin-top:0">최근 알림</h3><p class="sub-t">최근 20건입니다. 실패한 알림은 현재 연결에서 재시도할 수 있습니다.</p>
+  {% for n in notes %}<div class="crow"><div class="grow"><b>{{ n.title }}</b><small class="muted" style="display:block">{{ n.created|date:"m.d H:i" }}, 시도 {{ n.attempts }}회{% if n.error %} · {{ n.error }}{% endif %}</small></div>
+    <span class="{% if n.state == 'sent' %}state-ok{% else %}state-bad{% endif %}">{{ n.get_state_display }}</span>
+    {% if n.state == "failed" and is_admin %}<form method="post">{% csrf_token %}<input type="hidden" name="do" value="retry"><input type="hidden" name="id" value="{{ n.pk }}"><button class="btn sm">재시도</button></form>{% endif %}</div>
+  {% empty %}<p class="muted">아직 보낸 알림이 없습니다.</p>{% endfor %}</div>
+
+{% elif tab == "general" %}
+<div class="card pad"><h3 style="margin-top:0">일반</h3>
+  <form method="post">{% csrf_token %}<input type="hidden" name="do" value="general">
+    <label class="f">프로젝트 이름</label><input type="text" name="name" value="{{ project.name }}" maxlength="60" {% if not is_admin %}disabled{% endif %}>
+    <label class="f">설명</label><input type="text" name="description" value="{{ project.description }}" maxlength="200" {% if not is_admin %}disabled{% endif %}>
+    {% if is_admin %}<button class="btn pri" style="margin-top:20px">저장</button>{% else %}<p class="hint">프로젝트 관리자만 바꿀 수 있습니다.</p>{% endif %}</form></div>
+
+{% else %}
+<div class="card pad"><h3 style="margin-top:0">프로젝트 멤버 <span class="chip" style="background:#eef1f6">{{ members|length }}</span></h3>
+  <p class="sub-t">이 프로젝트의 QA를 보고 제보할 수 있는 사람입니다.</p>
+  <div class="note">멤버 초대·제외와 역할 변경은 System Admin(운영 관리자)만 할 수 있습니다. <a href="/admin/qa/member/" style="color:var(--teal);font-weight:700">관리 화면</a></div>
+  {% for m in members %}<div class="mem"><span class="avatar">{{ m.user.first_name|default:m.user.username|slice:":1" }}</span><div class="grow"><b>{{ m.user.first_name|default:m.user.username }}</b><small class="muted" style="display:block">{{ m.user.username }}</small></div><span class="chip" style="background:#eef1f6">{{ m.get_role_display }}</span></div>{% endfor %}</div>
+{% endif %}
+</div>
+{% endblock %}

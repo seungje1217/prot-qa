@@ -1,0 +1,41 @@
+{% extends "qa/base.html" %}
+{% block title %}공유 일정 · PROT-QA{% endblock %}
+{% block crumb %}<a href="/">프로젝트</a><span>/</span><a href="{% url 'issues' project.pk %}">{{ project.name }}</a><span>/</span><b>공유 일정</b>{% endblock %}
+{% block body %}
+<div class="head"><div><h1>공유 일정</h1><p class="sub-t">{{ project.name }} 팀의 일정과 진행 계획을 함께 확인하세요.</p></div>
+  <a class="btn pri" href="{% url 'event_new' project.pk %}?day={{ selected|date:'Y-m-d' }}">+ 일정 추가</a></div>
+{% include "qa/_tabs.html" %}
+<div class="card cal">
+<div class="l">
+  <div class="bar"><h2>{{ month|date:"Y년 n월" }}</h2><span class="muted">{{ month_count }}개의 일정</span>
+    <a class="btn sm" href="?month={{ prev }}{{ keep }}&view={{ view }}">‹</a><a class="btn sm" href="?month={{ next }}{{ keep }}&view={{ view }}">›</a><a class="btn sm" href="?view={{ view }}">오늘</a>
+    <span class="seg" style="margin-left:auto"><a class="{% if view == 'month' %}on{% endif %}" href="?month={{ month|date:'Y-m' }}{{ keep }}">월간</a><a class="{% if view == 'list' %}on{% endif %}" href="?month={{ month|date:'Y-m' }}{{ keep }}&view=list">목록</a></span></div>
+  <form class="row" method="get" style="margin-bottom:16px"><input type="hidden" name="month" value="{{ month|date:'Y-m' }}"><input type="hidden" name="view" value="{{ view }}">
+    <select name="kind" style="width:auto" onchange="this.form.submit()"><option value="">모든 유형</option>{% for k in kinds %}<option {% if g.kind == k %}selected{% endif %}>{{ k }}</option>{% endfor %}</select>
+    <label class="row" style="gap:6px"><input type="checkbox" name="cancelled" value="1" {% if g.cancelled %}checked{% endif %} onchange="this.form.submit()">취소 일정 포함</label>
+    <span class="muted" style="margin-left:auto">한국 시간 · KST</span></form>
+  {% if view == "list" %}
+    {% for e in month_events %}<a class="evrow" style="display:block" href="?month={{ month|date:'Y-m' }}&day={{ e.start_date|date:'Y-m-d' }}{{ keep }}"><span class="dot" style="background:{{ e.color }}"></span> <span class="tt" {% if e.cancelled %}style="text-decoration:line-through"{% endif %}>{{ e.title }}</span>
+      <small>{{ e.start_date|date:"n월 j일" }}{% if e.end_date != e.start_date %} – {{ e.end_date|date:"n월 j일" }}{% endif %}{% if e.start_time %} · {{ e.start_time|time:"H:i" }}{% else %} · 종일{% endif %}{% if e.kind %} · {{ e.kind }}{% endif %}</small></a>
+    {% empty %}<div class="empty">이 달에는 일정이 없습니다.</div>{% endfor %}
+  {% else %}
+  <div class="grid">{% for w in weekdays %}<div class="h">{{ w }}</div>{% endfor %}
+    {% for row in rows %}{% for c in row %}<a class="d {% if c.other %}other{% endif %} {% if c.date == today %}today{% endif %} {% if c.date == selected %}sel{% endif %}" href="?month={{ month|date:'Y-m' }}&day={{ c.date|date:'Y-m-d' }}{{ keep }}">
+      <span class="n">{{ c.date.day }}</span>{% for e in c.events|slice:":3" %}<span class="ev {% if e.cancelled %}x{% endif %}" style="background:{{ e.color }}">{{ e.title }}</span>{% endfor %}
+      {% if c.events|length > 3 %}<div class="more">+{{ c.events|length|add:"-3" }}개 더</div>{% endif %}</a>{% endfor %}{% endfor %}</div>
+  {% endif %}
+</div>
+<div class="r">
+  <small class="muted">{{ selected|date:"Y년 n월" }}</small>
+  <h3 style="margin:2px 0 6px;font-size:20px">{{ selected|date:"j일 l" }}</h3>
+  {% for e in selected_events %}<div class="evrow"><span class="dot" style="background:{{ e.color }}"></span> <span class="tt" {% if e.cancelled %}style="text-decoration:line-through"{% endif %}>{{ e.title }}</span>
+    <small>{% if e.start_time %}{{ e.start_time|time:"H:i" }}{% if e.end_time %}–{{ e.end_time|time:"H:i" }}{% endif %}{% else %}종일{% endif %}{% if e.kind %} · {{ e.kind }}{% endif %}{% if e.location %} · {{ e.location }}{% endif %}</small>
+    {% if e.description %}<small style="white-space:pre-wrap;color:var(--text);margin-top:4px">{{ e.description }}</small>{% endif %}
+    {% for i in e.issues.all %}<small><a href="{% url 'issue' i.pk %}" style="color:var(--teal)">#{{ i.number }} {{ i.title|truncatechars:24 }}</a></small>{% endfor %}
+    <div class="row" style="margin-top:8px"><a class="btn sm" href="{% url 'event_edit' project.pk e.pk %}">수정</a>
+      <form method="post" action="{% url 'event_cancel' project.pk e.pk %}">{% csrf_token %}<button class="btn sm">{% if e.cancelled %}취소 해제{% else %}일정 취소{% endif %}</button></form></div></div>
+  {% empty %}<p class="muted">등록된 일정이 없습니다.</p><a style="color:var(--teal);font-weight:700" href="{% url 'event_new' project.pk %}?day={{ selected|date:'Y-m-d' }}">이 날에 일정 추가</a>{% endfor %}
+  <h4 style="margin:28px 0 4px">다가오는 일정</h4>
+  {% for e in upcoming %}<div class="evrow"><span class="dot" style="background:{{ e.color }}"></span> <span class="tt">{{ e.title }}</span><small>{{ e.start_date|date:"n월 j일 (D)" }}{% if e.kind %} · {{ e.kind }}{% endif %}</small></div>{% empty %}<p class="muted">없습니다.</p>{% endfor %}
+</div></div>
+{% endblock %}

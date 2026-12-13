@@ -1,0 +1,21 @@
+{% extends "qa/base.html" %}
+{% block title %}{% if issue %}제보 수정{% else %}새 QA 제보{% endif %} · PROT-QA{% endblock %}
+{% block crumb %}<a href="/">프로젝트</a><span>/</span><a href="{% url 'issues' project.pk %}">{{ project.name }}</a><span>/</span><b>{% if issue %}수정{% else %}새 제보{% endif %}</b>{% endblock %}
+{% block body %}
+<div class="split">
+<div class="head"><div><small class="muted">{{ project.name }}</small><h1>{% if issue %}제보 수정{% else %}새 QA 제보{% endif %}</h1><p class="sub-t">팀이 문제를 재현하고 해결할 수 있도록 알려 주세요.</p></div></div>
+<form class="card pad" method="post" enctype="multipart/form-data">{% csrf_token %}
+  <label class="f" style="margin-top:0">카테고리 <i>*</i></label>
+  <select name="category" required><option value="">카테고리 선택</option>{% for c in categories %}<option value="{{ c.pk }}" {% if form.category.pk == c.pk %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+  <label class="f">제목 <i>*</i></label><input type="text" name="title" maxlength="200" required value="{{ form.title }}">
+  <label class="f">문제 설명 <i>*</i></label><textarea name="body" required>{{ form.body }}</textarea>
+  <label class="f">재현 방법</label><textarea name="repro">{{ form.repro }}</textarea>
+  <label class="f">실행 환경</label><textarea name="env" style="min-height:70px">{{ form.env }}</textarea>
+  <label class="f">우선순위 <i>*</i></label>
+  <select name="priority">{% for k, l in priorities %}<option value="{{ k }}" {% if form.priority == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <label class="f">이미지 첨부</label>
+  <div data-images><div class="drop">파일을 끌어다 놓거나, 캡처한 화면을 ⌘+V(윈도우는 Ctrl+V)로 붙여 넣을 수 있습니다.<br><small>JPEG, PNG, WebP · 한 장당 10MB · 본문과 댓글을 합쳐 최대 10장</small></div>
+    <input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple hidden><div class="thumbs"></div></div>
+  <div class="row" style="margin-top:26px;justify-content:flex-end"><a class="btn" href="{% if issue %}{% url 'issue' issue.pk %}{% else %}{% url 'issues' project.pk %}{% endif %}">취소</a><button class="btn pri">{% if issue %}저장{% else %}제보 등록{% endif %}</button></div>
+</form></div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% load static %}<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}PROT-QA{% endblock %}</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="{% static 'qa/app.css' %}">
+</head><body>
+<div class="shell">
+<aside class="side">
+  <a class="brand" href="/"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>PROT-QA</a>
+  <nav class="nav">
+    <a href="/" class="{% if not project %}on{% endif %}">▦ 프로젝트</a>
+    {% for p in my_projects %}<a class="sub {% if project.pk == p.pk %}on{% endif %}" href="{% url 'issues' p.pk %}">↳ {{ p.name }}</a>{% endfor %}
+  </nav>
+  <div class="me">
+    <div class="row"><span class="avatar">{{ me_name|slice:":1" }}</span><div><b>{{ me_name }}</b><small>{% if user.is_superuser %}운영 관리자{% else %}팀 멤버{% endif %}</small></div></div>
+    <div class="links"><a href="{% url 'password' %}">비밀번호 변경</a>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>로그아웃</button></form>
+      {% if user.is_superuser %}<a href="/admin/">관리</a>{% endif %}</div>
+  </div>
+</aside>
+<div class="main">
+  <header class="top"><div class="crumb">{% block crumb %}<b>프로젝트</b>{% endblock %}</div><div class="who"><span class="avatar">{{ me_name|slice:":1" }}</span>{{ me_name }}</div></header>
+  <div class="wrap">
+    {% if messages %}<div class="msgs">{% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}</div>{% endif %}
+    {% block body %}{% endblock %}
+  </div>
+</div>
+</div>
+<script src="{% static 'qa/app.js' %}"></script>
+</body></html>
