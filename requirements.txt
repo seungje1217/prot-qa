@@ -1,3 +1,5 @@
 django>=6.1,<6.2
-gunicorn>=23
 whitenoise>=6.7
+# 리눅스·맥은 gunicorn, 윈도우는 gunicorn 이 돌지 않아서 waitress
+gunicorn>=23; sys_platform != "win32"
+waitress>=3; sys_platform == "win32"
