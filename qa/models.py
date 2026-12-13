@@ -145,8 +145,8 @@ class NotifyConfig(models.Model):
     server_label = models.CharField(max_length=60, blank=True)
     channel_label = models.CharField(max_length=60, blank=True)
     enabled = models.BooleanField(default=False)
-    digest_enabled = models.BooleanField(default=False)
-    digest_days = models.CharField(max_length=20, default="0,1,2,3,4")  # 월=0 … 일=6
+    digest_enabled = models.BooleanField(default=True)
+    digest_days = models.CharField(max_length=20, default="0,1,2,3,4,5,6")  # 월=0 … 일=6, 기본은 매일 아침 9시
     digest_hour = models.PositiveSmallIntegerField(default=9)
     stale_days = models.PositiveSmallIntegerField(default=3)
     last_digest_date = models.DateField(null=True, blank=True)
