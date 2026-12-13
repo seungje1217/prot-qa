@@ -82,7 +82,7 @@ def digest(project, force=False):
         fields.append({"name": f"담당자 없는 접수 {len(unassigned)}건", "value": lines(unassigned)})
     if stale:
         fields.append({"name": f"{cfg.stale_days}일 넘게 멈춘 확인 중 {len(stale)}건", "value": lines(stale)})
-    payload = {"embeds": [{"title": f"{project.name} 매일 리마인드", "color": 0x0F766E, "fields": fields}]}
+    payload = {"embeds": [{"title": f"{project.name} 매일 리마인드", "color": 0xE25241, "fields": fields}]}
     return send(project, f"{project.name} 매일 리마인드", payload, force=force)
 
 

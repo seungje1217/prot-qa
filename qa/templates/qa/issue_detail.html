@@ -1,5 +1,4 @@
 {% extends "qa/base.html" %}
-{% block title %}#{{ issue.number }} {{ issue.title }} · PROT-QA{% endblock %}
 {% block crumb %}<a href="/">프로젝트</a><span>/</span><a href="{% url 'issues' project.pk %}">{{ project.name }}</a><span>/</span><b>QA</b>{% endblock %}
 {% block body %}
 <div class="row" style="justify-content:space-between;margin-bottom:14px"><a class="muted" href="{% url 'issues' project.pk %}">‹ {{ project.name }} QA 목록</a><span class="muted">제보 #{{ issue.number }}</span></div>

@@ -1,5 +1,4 @@
 {% extends "qa/base.html" %}
-{% block title %}{{ project.name }} QA · PROT-QA{% endblock %}
 {% block crumb %}<a href="/">프로젝트</a><span>/</span><a href="{% url 'issues' project.pk %}">{{ project.name }}</a><span>/</span><b>QA</b>{% endblock %}
 {% block body %}
 <div class="head"><div><h1>{{ project.name }}</h1><p class="sub-t">{{ project.description }}</p></div>
@@ -13,7 +12,7 @@
     <select name="cat"><option value="">모든 카테고리</option>{% for c in categories %}<option value="{{ c.pk }}" {% if g.cat == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
     <select name="who"><option value="">모든 담당자</option><option value="none" {% if g.who == "none" %}selected{% endif %}>미배정</option>{% for m in members %}<option value="{{ m.pk }}" {% if g.who == m.pk|stringformat:"s" %}selected{% endif %}>{{ m.first_name|default:m.username }}</option>{% endfor %}</select>
     <select name="pri"><option value="">모든 우선순위</option>{% for k, l in priorities %}<option value="{{ k }}" {% if g.pri == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
-    <label class="btn"><input type="checkbox" name="mine" value="1" {% if g.mine %}checked{% endif %} onchange="this.form.submit()" style="display:none"><span {% if g.mine %}style="color:var(--teal)"{% endif %}>내 담당</span></label>
+    <label class="btn"><input type="checkbox" name="mine" value="1" {% if g.mine %}checked{% endif %} onchange="this.form.submit()" style="display:none"><span {% if g.mine %}style="color:var(--pri-d)"{% endif %}>내 담당</span></label>
     <button class="btn">검색</button>
   </form>
   {% if page.object_list %}

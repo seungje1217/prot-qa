@@ -339,7 +339,7 @@ def event_form(request, pid, eid=None):
         "prefill": request.GET.get("day", ""),
         "chosen_users": set(event.participants.values_list("pk", flat=True)) if event else set(),
         "chosen_issues": set(event.issues.values_list("pk", flat=True)) if event else set(),
-        "presets": ["#2563eb", "#0f766e", "#d97706", "#dc2626", "#7c3aed", "#db2777", "#475569"],
+        "presets": ["#2563eb", "#e25241", "#d97706", "#dc2626", "#7c3aed", "#db2777", "#475569"],
     })
 
 

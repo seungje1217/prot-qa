@@ -1,5 +1,4 @@
 {% extends "qa/base.html" %}
-{% block title %}프로젝트 설정 · PROT-QA{% endblock %}
 {% block crumb %}<a href="/">프로젝트</a><span>/</span><a href="{% url 'issues' project.pk %}">{{ project.name }}</a><span>/</span><b>프로젝트 설정</b>{% endblock %}
 {% block body %}
 <div class="head"><div><small class="muted">{{ project.name }}</small><h1>프로젝트 설정</h1><p class="sub-t">멤버, 카테고리, 디스코드 알림을 관리합니다.</p></div><a class="btn" href="{% url 'issues' project.pk %}">QA 목록</a></div>
@@ -56,7 +55,7 @@
 {% else %}
 <div class="card pad"><h3 style="margin-top:0">프로젝트 멤버 <span class="chip" style="background:#eef1f6">{{ members|length }}</span></h3>
   <p class="sub-t">이 프로젝트의 QA를 보고 제보할 수 있는 사람입니다.</p>
-  <div class="note">멤버 초대·제외와 역할 변경은 System Admin(운영 관리자)만 할 수 있습니다. <a href="/admin/qa/member/" style="color:var(--teal);font-weight:700">관리 화면</a></div>
+  <div class="note">멤버 초대·제외와 역할 변경은 System Admin(운영 관리자)만 할 수 있습니다. <a href="/admin/qa/member/" style="color:var(--pri-d);font-weight:700">관리 화면</a></div>
   {% for m in members %}<div class="mem"><span class="avatar">{{ m.user.first_name|default:m.user.username|slice:":1" }}</span><div class="grow"><b>{{ m.user.first_name|default:m.user.username }}</b><small class="muted" style="display:block">{{ m.user.username }}</small></div><span class="chip" style="background:#eef1f6">{{ m.get_role_display }}</span></div>{% endfor %}</div>
 {% endif %}
 </div>

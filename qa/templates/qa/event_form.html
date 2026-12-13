@@ -1,5 +1,4 @@
 {% extends "qa/base.html" %}
-{% block title %}{% if event %}일정 수정{% else %}새 일정{% endif %} · PROT-QA{% endblock %}
 {% block crumb %}<a href="/">프로젝트</a><span>/</span><a href="{% url 'issues' project.pk %}">{{ project.name }}</a><span>/</span><a href="{% url 'calendar' project.pk %}">공유 일정</a>{% endblock %}
 {% block body %}
 <a class="muted" href="{% url 'calendar' project.pk %}">← {{ project.name }} · 공유 일정</a>
@@ -12,7 +11,7 @@
     <label class="f">일정 제목</label><input type="text" name="title" maxlength="100" required value="{{ event.title }}">
     <label class="f">유형</label><input type="text" name="kind" list="kinds" maxlength="30" value="{{ event.kind }}"><datalist id="kinds">{% for k in kinds %}<option value="{{ k }}">{% endfor %}</datalist>
     <p class="hint">목록에서 선택하거나 새 유형을 직접 입력하세요.</p>
-    <label class="f">일정 색상</label><div class="swatches"><input type="color" name="color" value="{{ event.color|default:'#2563eb' }}" style="width:44px;height:32px;padding:0;border:0;background:none">{% for c in presets %}<button type="button" data-color="{{ c }}" style="background:{{ c }}"></button>{% endfor %}</div></div></div>
+    <label class="f">일정 색상</label><div class="swatches"><input type="color" name="color" value="{{ event.color|default:'#e25241' }}" style="width:44px;height:32px;padding:0;border:0;background:none">{% for c in presets %}<button type="button" data-color="{{ c }}" style="background:{{ c }}"></button>{% endfor %}</div></div></div>
   <div class="step"><b>02</b><div><h3 style="margin:0">언제 진행하나요?</h3><small class="muted">한국 시간 · KST</small>
     <label class="row f" style="gap:8px"><input type="checkbox" name="all_day" {% if not event or event.all_day %}checked{% endif %}> 종일 일정</label>
     <div class="row"><div class="grow"><label class="f" style="margin-top:0">시작일</label><input type="date" name="start_date" required value="{{ event.start_date|date:'Y-m-d'|default:prefill }}"></div>

@@ -1,5 +1,4 @@
 {% extends "qa/base.html" %}
-{% block title %}공유 일정 · PROT-QA{% endblock %}
 {% block crumb %}<a href="/">프로젝트</a><span>/</span><a href="{% url 'issues' project.pk %}">{{ project.name }}</a><span>/</span><b>공유 일정</b>{% endblock %}
 {% block body %}
 <div class="head"><div><h1>공유 일정</h1><p class="sub-t">{{ project.name }} 팀의 일정과 진행 계획을 함께 확인하세요.</p></div>
@@ -31,10 +30,10 @@
   {% for e in selected_events %}<div class="evrow"><span class="dot" style="background:{{ e.color }}"></span> <span class="tt" {% if e.cancelled %}style="text-decoration:line-through"{% endif %}>{{ e.title }}</span>
     <small>{% if e.start_time %}{{ e.start_time|time:"H:i" }}{% if e.end_time %}–{{ e.end_time|time:"H:i" }}{% endif %}{% else %}종일{% endif %}{% if e.kind %} · {{ e.kind }}{% endif %}{% if e.location %} · {{ e.location }}{% endif %}</small>
     {% if e.description %}<small style="white-space:pre-wrap;color:var(--text);margin-top:4px">{{ e.description }}</small>{% endif %}
-    {% for i in e.issues.all %}<small><a href="{% url 'issue' i.pk %}" style="color:var(--teal)">#{{ i.number }} {{ i.title|truncatechars:24 }}</a></small>{% endfor %}
+    {% for i in e.issues.all %}<small><a href="{% url 'issue' i.pk %}" style="color:var(--pri-d)">#{{ i.number }} {{ i.title|truncatechars:24 }}</a></small>{% endfor %}
     <div class="row" style="margin-top:8px"><a class="btn sm" href="{% url 'event_edit' project.pk e.pk %}">수정</a>
       <form method="post" action="{% url 'event_cancel' project.pk e.pk %}">{% csrf_token %}<button class="btn sm">{% if e.cancelled %}취소 해제{% else %}일정 취소{% endif %}</button></form></div></div>
-  {% empty %}<p class="muted">등록된 일정이 없습니다.</p><a style="color:var(--teal);font-weight:700" href="{% url 'event_new' project.pk %}?day={{ selected|date:'Y-m-d' }}">이 날에 일정 추가</a>{% endfor %}
+  {% empty %}<p class="muted">등록된 일정이 없습니다.</p><a style="color:var(--pri-d);font-weight:700" href="{% url 'event_new' project.pk %}?day={{ selected|date:'Y-m-d' }}">이 날에 일정 추가</a>{% endfor %}
   <h4 style="margin:28px 0 4px">다가오는 일정</h4>
   {% for e in upcoming %}<div class="evrow"><span class="dot" style="background:{{ e.color }}"></span> <span class="tt">{{ e.title }}</span><small>{{ e.start_date|date:"n월 j일 (D)" }}{% if e.kind %} · {{ e.kind }}{% endif %}</small></div>{% empty %}<p class="muted">없습니다.</p>{% endfor %}
 </div></div>
