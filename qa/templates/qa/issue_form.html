@@ -2,14 +2,16 @@
 {% block crumb %}<a href="/">프로젝트</a><span>/</span><a href="{% url 'issues' project.pk %}">{{ project.name }}</a><span>/</span><b>{% if issue %}수정{% else %}새 제보{% endif %}</b>{% endblock %}
 {% block body %}
 <div class="split">
-<div class="head"><div><small class="muted">{{ project.name }}</small><h1>{% if issue %}제보 수정{% else %}새 QA 제보{% endif %}</h1><p class="sub-t">팀이 문제를 재현하고 해결할 수 있도록 알려 주세요.</p></div></div>
+<div class="head"><div><small class="muted">{{ project.name }}</small><h1>{% if issue %}제보 수정{% else %}새 제보{% endif %}</h1><p class="sub-t">파트를 고르면 입력 항목이 그 파트에 맞게 바뀝니다.</p></div></div>
 <form class="card pad" method="post" enctype="multipart/form-data">{% csrf_token %}
-  <label class="f" style="margin-top:0">카테고리 <i>*</i></label>
-  <select name="category" required><option value="">카테고리 선택</option>{% for c in categories %}<option value="{{ c.pk }}" {% if form.category.pk == c.pk %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+  <label class="f" style="margin-top:0">파트 <i>*</i></label>
+  <div class="row" id="parts">{% for k, l in parts %}<label class="btn"><input type="radio" name="part" value="{{ k }}" {% if form.part == k %}checked{% endif %} style="display:none"><span>{{ l }}</span></label>{% endfor %}</div>
+  <div id="cat-box"><label class="f">카테고리 <i>*</i></label>
+  <select name="category"><option value="">카테고리 선택</option>{% for c in categories %}<option value="{{ c.pk }}" data-part="{{ c.part }}" {% if form.category.pk == c.pk %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
   <label class="f">제목 <i>*</i></label><input type="text" name="title" maxlength="200" required value="{{ form.title }}">
-  <label class="f">문제 설명 <i>*</i></label><textarea name="body" required>{{ form.body }}</textarea>
-  <label class="f">재현 방법</label><textarea name="repro">{{ form.repro }}</textarea>
-  <label class="f">실행 환경</label><textarea name="env" style="min-height:70px">{{ form.env }}</textarea>
+  <label class="f" data-label="0">문제 설명</label><textarea name="body" required>{{ form.body }}</textarea>
+  <label class="f" data-label="1">재현 방법</label><textarea name="repro">{{ form.repro }}</textarea>
+  <label class="f" data-label="2">실행 환경</label><textarea name="env" style="min-height:70px">{{ form.env }}</textarea>
   <label class="f">우선순위 <i>*</i></label>
   <select name="priority">{% for k, l in priorities %}<option value="{{ k }}" {% if form.priority == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
   <label class="f">이미지 첨부</label>
@@ -17,4 +19,20 @@
     <input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple hidden><div class="thumbs"></div></div>
   <div class="row" style="margin-top:26px;justify-content:flex-end"><a class="btn" href="{% if issue %}{% url 'issue' issue.pk %}{% else %}{% url 'issues' project.pk %}{% endif %}">취소</a><button class="btn pri">{% if issue %}저장{% else %}제보 등록{% endif %}</button></div>
 </form></div>
-{% endblock %}
+<script>
+(() => {
+  const labels = { {% for k, v in part_fields.items %}"{{ k }}": ["{{ v.0 }}", "{{ v.1 }}", "{{ v.2 }}"],{% endfor %} };
+  const sel = document.querySelector("select[name=category]");
+  const sync = () => {
+    const part = document.querySelector("input[name=part]:checked")?.value || "dev";
+    document.querySelectorAll("[data-label]").forEach(el => { el.textContent = labels[part][el.dataset.label]; if (el.dataset.label === "0") el.insertAdjacentHTML("beforeend", " <i>*</i>"); });
+    [...sel.options].forEach(o => { if (o.value) { const ok = !o.dataset.part || o.dataset.part === part; o.hidden = o.disabled = !ok; if (!ok && o.selected) sel.value = ""; } });
+    const hasOptions = [...sel.options].some(o => o.value && !o.hidden);
+    document.getElementById("cat-box").hidden = !hasOptions;
+    sel.required = hasOptions && part === "dev";
+    document.querySelectorAll("#parts .btn").forEach(b => b.classList.toggle("pri", b.querySelector("input").checked));
+  };
+  document.querySelectorAll("input[name=part]").forEach(r => r.addEventListener("change", sync));
+  sync();
+})();
+</script>{% endblock %}

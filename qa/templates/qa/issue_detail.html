@@ -1,21 +1,22 @@
 {% extends "qa/base.html" %}
-{% block crumb %}<a href="/">프로젝트</a><span>/</span><a href="{% url 'issues' project.pk %}">{{ project.name }}</a><span>/</span><b>QA</b>{% endblock %}
+{% block crumb %}<a href="/">프로젝트</a><span>/</span><a href="{% url 'issues' project.pk %}">{{ project.name }}</a><span>/</span><b>제보</b>{% endblock %}
 {% block body %}
-<div class="row" style="justify-content:space-between;margin-bottom:14px"><a class="muted" href="{% url 'issues' project.pk %}">‹ {{ project.name }} QA 목록</a><span class="muted">제보 #{{ issue.number }}</span></div>
+<div class="row" style="justify-content:space-between;margin-bottom:14px"><a class="muted" href="{% url 'issues' project.pk %}">‹ {{ project.name }} 제보 목록</a><span class="muted">제보 #{{ issue.number }}</span></div>
 <div class="cols">
 <div class="card article">
   <div class="pad" style="padding-bottom:18px">
     <span class="chip s-{{ issue.status }}">{{ issue.get_status_display }}</span>
+    <span class="chip part p-{{ issue.part }}">{{ issue.get_part_display }}</span>
     {% if issue.category %}<span class="chip cat"><span class="dot" style="background:{{ issue.category.color }}"></span>{{ issue.category.name }}</span>{% endif %}
     <h2>{{ issue.title }}</h2>
     <div class="by"><span class="avatar">{{ issue.author.first_name|default:issue.author.username|slice:":1" }}</span><b style="color:var(--text)">{{ issue.author.first_name|default:issue.author.username }}</b>{{ issue.created|date:"Y.m.d H:i" }} 작성
       {% if can_edit %}<a class="btn sm" style="margin-left:auto" href="{% url 'issue_edit' issue.pk %}">수정</a>{% endif %}</div>
   </div>
-  <div class="sec-tabs"><a href="#body">문제 설명</a><a href="#comments">댓글 {{ comments|length }}</a></div>
+  <div class="sec-tabs"><a href="#body">{{ issue.labels.0 }}</a><a href="#comments">댓글 {{ comments|length }}</a></div>
   <div class="pad blk" id="body" style="padding-top:8px">
-    <h4>문제 설명</h4><div class="prose">{{ issue.body }}</div>
-    {% if issue.repro %}<h4>재현 방법</h4><div class="prose">{{ issue.repro }}</div>{% endif %}
-    {% if issue.env %}<h4>실행 환경</h4><div class="prose">{{ issue.env }}</div>{% endif %}
+    <h4>{{ issue.labels.0 }}</h4><div class="prose">{{ issue.body }}</div>
+    {% if issue.repro %}<h4>{{ issue.labels.1 }}</h4><div class="prose">{{ issue.repro }}</div>{% endif %}
+    {% if issue.env %}<h4>{{ issue.labels.2 }}</h4><div class="prose">{{ issue.env }}</div>{% endif %}
     {% if body_images %}<div class="imgs">{% for a in body_images %}<a href="{{ a.file.url }}" target="_blank"><img src="{{ a.file.url }}" alt=""></a>{% endfor %}</div>{% endif %}
   </div>
   <div id="comments"><div style="padding:14px 24px;border-top:1px solid var(--line);font-weight:800">댓글 {{ comments|length }}</div>
@@ -31,7 +32,7 @@
 
 <aside class="card pad aside">
   <b>처리 상태</b><div style="margin-top:8px"><span class="chip s-{{ issue.status }}">{{ issue.get_status_display }}</span></div>
-  <dl><dt>담당자</dt><dd>{{ issue.assignee_name }}</dd>
+  <dl><dt>파트</dt><dd>{{ issue.get_part_display }}</dd><dt>담당자</dt><dd>{{ issue.assignee_name }}</dd>
     <dt>우선순위</dt><dd>{{ issue.get_priority_display }}</dd><dt>최근 변경</dt><dd>{{ issue.updated|date:"m.d H:i" }}</dd></dl>
   {% if issue.status == "open" %}<p class="hint">담당을 맡으면 '확인 중'으로 바뀝니다.</p>{% endif %}
   <form method="post" action="{% url 'issue_action' issue.pk %}">{% csrf_token %}

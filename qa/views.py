@@ -13,7 +13,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from . import notify
-from .models import (PRIORITY, STATUS, Attachment, Category, Comment, Event, History, Issue,
+from .models import (PART, PART_FIELDS, PRIORITY, STATUS, Attachment, Category, Comment, Event, History, Issue,
                      Member, NotifyConfig, Notification, Project)
 
 User = get_user_model()
@@ -22,7 +22,7 @@ WEBHOOK = re.compile(r"^https://(discord|discordapp)\.com/api/webhooks/\d+/[\w-]
 IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 IMAGE_MAGIC = (b"\xff\xd8\xff", b"\x89PNG", b"RIFF")
 MAX_IMAGES, MAX_BYTES = 10, 10 * 1024 * 1024
-STATUS_LABEL, PRIORITY_LABEL = dict(STATUS), dict(PRIORITY)
+STATUS_LABEL, PRIORITY_LABEL, PART_LABEL = dict(STATUS), dict(PRIORITY), dict(PART)
 
 
 def name(u):
@@ -85,7 +85,14 @@ def projects(request):
 def issue_list(request, pid):
     project, is_admin = project_ctx(request, pid)
     g = request.GET
-    base = project.issues.select_related("category", "assignee", "author")
+    all_issues = project.issues
+    part = g.get("part") if g.get("part") in PART_LABEL else ""
+    part_tabs = [("", "전체", all_issues.exclude(status="done").count())]
+    part_counts = {r["part"]: r["n"] for r in all_issues.exclude(status="done").values("part").annotate(n=Count("id"))}
+    part_tabs += [(k, label, part_counts.get(k, 0)) for k, label in PART]
+    base = all_issues.select_related("category", "assignee", "author")
+    if part:
+        base = base.filter(part=part)
     counts = {s: 0 for s, _ in STATUS}
     for row in base.values("status").annotate(n=Count("id")):
         counts[row["status"]] = row["n"]
@@ -114,24 +121,33 @@ def issue_list(request, pid):
     keep.pop("page", None)
     return render(request, "qa/issue_list.html", {
         "project": project, "active": "issues", "tabs": tabs, "tab": tab, "page": page,
-        "categories": project.categories.filter(active=True), "members": members_of(project),
-        "priorities": PRIORITY, "g": g, "qs": keep.urlencode(),
+        "categories": categories_for(project, part), "members": members_of(project),
+        "part": part, "part_tabs": part_tabs, "priorities": PRIORITY, "g": g, "qs": keep.urlencode(),
     })
+
+
+def categories_for(project, part=""):
+    """그 파트에서 고를 수 있는 카테고리: 파트 전용과 모두가 쓰는 것. 파트가 없으면 전부."""
+    qs = project.categories.filter(active=True)
+    return qs.filter(Q(part="") | Q(part=part)) if part else qs
 
 
 def issue_form_data(request, project, issue=None):
     """제보 입력값 검사. (값, 오류) 를 돌려준다."""
     p = request.POST
-    cat = project.categories.filter(pk=p.get("category") or 0, active=True).first()
+    part = p.get("part", "dev")
+    cat = categories_for(project, part).filter(pk=p.get("category") or 0).first()
     data = {k: p.get(k, "").strip() for k in ("title", "body", "repro", "env")}
-    data.update(category=cat, priority=p.get("priority", ""))
+    data.update(category=cat, priority=p.get("priority", ""), part=part)
     err = ""
-    if not cat:
+    if part not in PART_LABEL:
+        err = "파트를 선택해 주세요."
+    elif not cat and (part == "dev" or p.get("category")):
         err = "카테고리를 선택해 주세요."
     elif not data["title"] or len(data["title"]) > 200:
         err = "제목을 200자 안으로 적어 주세요."
     elif not data["body"]:
-        err = "문제 설명을 적어 주세요."
+        err = f"{PART_FIELDS[part][0]}을(를) 적어 주세요."
     elif data["priority"] not in PRIORITY_LABEL:
         err = "우선순위를 선택해 주세요."
     return data, err
@@ -140,7 +156,7 @@ def issue_form_data(request, project, issue=None):
 @login_required
 def issue_new(request, pid):
     project, _ = project_ctx(request, pid)
-    form = {"priority": "normal"}
+    form = {"priority": "normal", "part": request.GET.get("part") if request.GET.get("part") in PART_LABEL else "dev"}
     if request.method == "POST":
         form, err = issue_form_data(request, project)
         if not err:
@@ -154,7 +170,7 @@ def issue_new(request, pid):
         messages.error(request, err)
     return render(request, "qa/issue_form.html", {
         "project": project, "active": "issues", "form": form, "priorities": PRIORITY,
-        "categories": project.categories.filter(active=True)})
+        "parts": PART, "part_fields": PART_FIELDS, "categories": project.categories.filter(active=True)})
 
 
 @login_required
@@ -164,7 +180,7 @@ def issue_edit(request, pk):
     if not (is_admin or issue.author == request.user):
         raise Http404
     form = {"title": issue.title, "body": issue.body, "repro": issue.repro, "env": issue.env,
-            "category": issue.category, "priority": issue.priority}
+            "category": issue.category, "priority": issue.priority, "part": issue.part}
     if request.method == "POST":
         form, err = issue_form_data(request, issue.project)
         if not err:
@@ -179,7 +195,7 @@ def issue_edit(request, pk):
         messages.error(request, err)
     return render(request, "qa/issue_form.html", {
         "project": issue.project, "active": "issues", "form": form, "issue": issue, "priorities": PRIORITY,
-        "categories": issue.project.categories.filter(active=True)})
+        "parts": PART, "part_fields": PART_FIELDS, "categories": issue.project.categories.filter(active=True)})
 
 
 @login_required
@@ -369,7 +385,7 @@ def settings_view(request, pid):
         if do == "cat_add":
             n, c = p.get("name", "").strip()[:30], p.get("color", "")
             if n and HEX.match(c):
-                Category.objects.create(project=project, name=n, color=c)
+                Category.objects.create(project=project, name=n, color=c, part=p.get("part") if p.get("part") in PART_LABEL else "")
             else:
                 messages.error(request, "카테고리 이름과 색상을 확인해 주세요.")
         elif do == "cat_del":
@@ -414,7 +430,7 @@ def settings_view(request, pid):
     return render(request, "qa/settings.html", {
         "project": project, "active": "settings", "tab": tab, "is_admin": is_admin, "cfg": cfg,
         "members": Member.objects.filter(project=project).select_related("user").order_by("user__first_name"),
-        "categories": project.categories.filter(active=True),
+        "categories": project.categories.filter(active=True), "parts": PART,
         "notes": project.notifications.select_related("issue")[:20],
         "days": list(enumerate("월화수목금토일")), "chosen_days": cfg.digest_days.split(","),
         "hours": range(24),

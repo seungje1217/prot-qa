@@ -1,16 +1,16 @@
 {% extends "qa/base.html" %}
 {% block crumb %}<a href="/">프로젝트</a><span>/</span><a href="{% url 'issues' project.pk %}">{{ project.name }}</a><span>/</span><b>프로젝트 설정</b>{% endblock %}
 {% block body %}
-<div class="head"><div><small class="muted">{{ project.name }}</small><h1>프로젝트 설정</h1><p class="sub-t">멤버, 카테고리, 디스코드 알림을 관리합니다.</p></div><a class="btn" href="{% url 'issues' project.pk %}">QA 목록</a></div>
+<div class="head"><div><small class="muted">{{ project.name }}</small><h1>프로젝트 설정</h1><p class="sub-t">멤버, 카테고리, 디스코드 알림을 관리합니다.</p></div><a class="btn" href="{% url 'issues' project.pk %}">제보 목록</a></div>
 <nav class="card tabs">
   <a class="{% if tab == 'members' %}on{% endif %}" href="?tab=members">멤버</a><a class="{% if tab == 'categories' %}on{% endif %}" href="?tab=categories">카테고리</a>
   <a class="{% if tab == 'notifications' %}on{% endif %}" href="?tab=notifications">알림</a><a class="{% if tab == 'general' %}on{% endif %}" href="?tab=general">일반</a></nav>
 <div class="split">
 {% if tab == "categories" %}
 <div class="card pad"><h3 style="margin-top:0">프로젝트 카테고리 <span class="chip" style="background:#eef1f6">{{ categories|length }}</span></h3>
-  <p class="sub-t">Web, Android, iOS처럼 제보를 분류하고 색상을 지정하세요. 삭제해도 기존 제보의 카테고리와 색상은 남습니다.</p>
-  {% if is_admin %}<form method="post" class="row" style="margin:16px 0">{% csrf_token %}<input type="hidden" name="do" value="cat_add"><input class="grow" type="text" name="name" placeholder="카테고리 이름" maxlength="30" required><input type="color" name="color" value="#2563eb" style="width:44px;height:38px;padding:0;border:0;background:none"><button class="btn pri">카테고리 추가</button></form>{% endif %}
-  {% for c in categories %}<div class="crow"><span class="dot" style="background:{{ c.color }}"></span><b class="grow">{{ c.name }}</b>
+  <p class="sub-t">Web, Android(개발), 로고·아이콘(디자인), 정책(기획)처럼 제보를 분류하고 파트를 지정하세요. "모든 파트"는 어느 파트에서나 고를 수 있습니다. 삭제해도 기존 제보의 카테고리와 색상은 남습니다.</p>
+  {% if is_admin %}<form method="post" class="row" style="margin:16px 0">{% csrf_token %}<input type="hidden" name="do" value="cat_add"><select name="part" style="width:auto"><option value="">모든 파트</option>{% for k, l in parts %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select><input class="grow" type="text" name="name" placeholder="카테고리 이름" maxlength="30" required><input type="color" name="color" value="#2563eb" style="width:44px;height:38px;padding:0;border:0;background:none"><button class="btn pri">카테고리 추가</button></form>{% endif %}
+  {% for c in categories %}<div class="crow"><span class="dot" style="background:{{ c.color }}"></span><b class="grow">{{ c.name }}</b><span class="chip part {% if c.part %}p-{{ c.part }}{% endif %}">{{ c.get_part_display|default:"모든 파트" }}</span>
     {% if is_admin %}<form method="post" data-confirm="'{{ c.name }}' 카테고리를 삭제할까요? 기존 제보에는 그대로 남습니다.">{% csrf_token %}<input type="hidden" name="do" value="cat_del"><input type="hidden" name="id" value="{{ c.pk }}"><button class="btn sm danger">삭제</button></form>{% endif %}</div>{% endfor %}</div>
 
 {% elif tab == "notifications" %}

@@ -6,6 +6,13 @@ User = settings.AUTH_USER_MODEL
 
 STATUS = [("open", "접수"), ("checking", "확인 중"), ("hold", "보류"), ("done", "완료")]
 PRIORITY = [("low", "낮음"), ("normal", "보통"), ("high", "높음"), ("urgent", "긴급")]
+PART = [("dev", "개발"), ("design", "디자인"), ("plan", "기획")]
+# 파트마다 본문 칸(body, repro, env)의 이름이 다르다. 칸은 그대로 두고 화면 문구만 바꾼다
+PART_FIELDS = {
+    "dev": ("문제 설명", "재현 방법", "실행 환경"),
+    "design": ("요청 내용", "참고 화면·링크", "디자인 툴·해상도"),
+    "plan": ("배경과 내용", "기대 효과", "관련 문서·링크"),
+}
 
 
 class Project(models.Model):
@@ -35,6 +42,8 @@ class Category(models.Model):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="categories")
     name = models.CharField(max_length=30)
     color = models.CharField(max_length=7, default="#2563eb")
+    # 비어 있으면 모든 파트가 함께 쓰는 카테고리
+    part = models.CharField(max_length=10, choices=PART, blank=True, default="")
     # 삭제해도 기존 제보의 카테고리와 색은 남는다 → 지우지 않고 숨긴다
     active = models.BooleanField(default=True)
 
@@ -53,6 +62,7 @@ class Issue(models.Model):
     repro = models.TextField(blank=True)
     env = models.TextField(blank=True)
     category = models.ForeignKey(Category, null=True, on_delete=models.SET_NULL)
+    part = models.CharField(max_length=10, choices=PART, default="dev")
     priority = models.CharField(max_length=10, choices=PRIORITY, default="normal")
     status = models.CharField(max_length=10, choices=STATUS, default="open")
     author = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
@@ -72,6 +82,10 @@ class Issue(models.Model):
                 Project.objects.filter(pk=p.pk).update(next_number=p.next_number + 1)
                 return super().save(*a, **kw)
         return super().save(*a, **kw)
+
+    @property
+    def labels(self):
+        return PART_FIELDS[self.part]
 
     @property
     def assignee_name(self):

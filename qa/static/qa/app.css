@@ -141,3 +141,6 @@ details[open] summary{margin-bottom:10px}
 .crow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .state-ok{color:#15803d;font-weight:700}.state-bad{color:var(--red);font-weight:700}
 @media(max-width:900px){.side{display:none}.cols,.cal{grid-template-columns:1fr}.cal .r{border-left:0;border-top:1px solid var(--line)}.filters{grid-template-columns:1fr 1fr}.list thead{display:none}.list td.hide-m{display:none}.wrap{padding:18px 14px}}
+.chip.part{background:#eef1f6;color:var(--sub);margin-right:6px}
+.chip.p-dev{background:#e0ecff;color:#1d4ed8}.chip.p-design{background:#fce7f3;color:#be185d}.chip.p-plan{background:#e6f6ec;color:#15803d}
+.stabs.parts{padding-bottom:4px}.stabs.parts a{font-weight:800}

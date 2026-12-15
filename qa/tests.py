@@ -112,3 +112,36 @@ class More(TestCase):
             call_command("send_digest")
             call_command("send_digest")  # 같은 날 두 번째는 보내지 않는다
         self.assertEqual(post.call_count, 1)
+
+
+class Parts(TestCase):
+    def setUp(self):
+        self.me = get_user_model().objects.create_user("a", password="pw123456", first_name="에이")
+        self.p = Project.objects.create(name="P")
+        Member.objects.create(project=self.p, user=self.me, role="admin")
+        self.common = Category.objects.create(project=self.p, name="공통")
+        self.dev = Category.objects.create(project=self.p, name="Android", part="dev")
+        self.design = Category.objects.create(project=self.p, name="로고", part="design")
+        self.client.force_login(self.me)
+
+    def post(self, part, cat, body="내용"):
+        return self.client.post(f"/projects/{self.p.pk}/issues/new/", {
+            "part": part, "category": cat.pk, "title": "t", "body": body, "priority": "low"})
+
+    def test_part_rules(self):
+        self.post("design", self.design)
+        self.post("plan", self.common)
+        self.post("design", self.dev)    # 개발 전용 카테고리는 디자인 제보에 못 쓴다
+        self.post("etc", self.common)    # 없는 파트
+        self.post("dev", self.design)    # 개발 제보는 카테고리가 꼭 필요하다
+        self.client.post(f"/projects/{self.p.pk}/issues/new/", {"part": "plan", "title": "t", "body": "b", "priority": "low"})  # 기획은 카테고리 없이도 된다
+        self.assertEqual(sorted(Issue.objects.values_list("part", flat=True)), ["design", "plan", "plan"])
+
+    def test_list_filter(self):
+        self.post("design", self.design)
+        self.post("plan", self.common)
+        url = f"/projects/{self.p.pk}/"
+        self.assertEqual(len(self.client.get(url).context["page"]), 2)
+        self.assertEqual([i.part for i in self.client.get(url + "?part=design").context["page"]], ["design"])
+        self.assertEqual(self.client.get(url + "?part=design").context["part_tabs"][2], ("design", "디자인", 1))
+        self.assertEqual(self.client.get(url + "issues/new/?part=plan").context["form"]["part"], "plan")

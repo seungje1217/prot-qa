@@ -51,6 +51,7 @@ def issue_embed(issue, headline, extra=""):
         "description": f"**{headline}**" + (f"\n{extra}" if extra else ""),
         "color": COLORS.get(issue.status, 0x6B7280),
         "fields": [
+            {"name": "파트", "value": issue.get_part_display(), "inline": True},
             {"name": "상태", "value": issue.get_status_display(), "inline": True},
             {"name": "우선순위", "value": issue.get_priority_display(), "inline": True},
             {"name": "담당자", "value": name(issue.assignee) if issue.assignee else "미배정", "inline": True},
@@ -76,7 +77,7 @@ def digest(project, force=False):
     if not (unassigned or stale):
         return None
     def lines(qs):
-        return "\n".join(f"• [#{i.number} {i.title}]({settings.SITE_URL}/issues/{i.pk}/)"[:200] for i in qs[:15])
+        return "\n".join(f"• [{i.get_part_display()}] [#{i.number} {i.title}]({settings.SITE_URL}/issues/{i.pk}/)"[:200] for i in qs[:15])
     fields = []
     if unassigned:
         fields.append({"name": f"담당자 없는 접수 {len(unassigned)}건", "value": lines(unassigned)})
