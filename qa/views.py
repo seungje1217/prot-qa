@@ -105,7 +105,7 @@ def issue_list(request, pid):
     elif tab in counts:
         qs = qs.filter(status=tab)
     if q := g.get("q", "").strip():
-        qs = qs.filter(Q(title__icontains=q) | Q(body__icontains=q) | Q(repro__icontains=q))
+        qs = qs.filter(Q(title__icontains=q) | Q(body__icontains=q) | Q(repro__icontains=q) | Q(purpose__icontains=q))
     if g.get("cat", "").isdigit():
         qs = qs.filter(category_id=g["cat"])
     if g.get("who") == "none":
@@ -137,19 +137,29 @@ def issue_form_data(request, project, issue=None):
     p = request.POST
     part = p.get("part", "dev")
     cat = categories_for(project, part).filter(pk=p.get("category") or 0).first()
-    data = {k: p.get(k, "").strip() for k in ("title", "body", "repro", "env")}
-    data.update(category=cat, priority=p.get("priority", ""), part=part)
+    data = {k: p.get(k, "").strip() for k in ("title", "body", "repro", "env", "purpose")}
+    if part != "plan":
+        data["purpose"] = ""
+    try:
+        deadline = date.fromisoformat(p.get("deadline", ""))
+    except ValueError:
+        deadline = None
+    data.update(category=cat, priority=p.get("priority", ""), part=part, deadline=deadline)
     err = ""
     if part not in PART_LABEL:
         err = "파트를 선택해 주세요."
     elif not cat and (part == "dev" or p.get("category")):
         err = "카테고리를 선택해 주세요."
     elif not data["title"] or len(data["title"]) > 200:
-        err = "제목을 200자 안으로 적어 주세요."
+        err = "프로젝트명을 200자 안으로 적어 주세요."
+    elif part == "plan" and not data["purpose"]:
+        err = "목적 및 의도를 적어 주세요."
     elif not data["body"]:
         err = f"{PART_FIELDS[part][0]}을(를) 적어 주세요."
     elif data["priority"] not in PRIORITY_LABEL:
         err = "우선순위를 선택해 주세요."
+    elif not deadline:
+        err = "데드라인을 정해 주세요."
     return data, err
 
 
@@ -180,13 +190,17 @@ def issue_edit(request, pk):
     if not (is_admin or issue.author == request.user):
         raise Http404
     form = {"title": issue.title, "body": issue.body, "repro": issue.repro, "env": issue.env,
-            "category": issue.category, "priority": issue.priority, "part": issue.part}
+            "category": issue.category, "priority": issue.priority, "part": issue.part,
+            "purpose": issue.purpose, "deadline": issue.deadline}
     if request.method == "POST":
         form, err = issue_form_data(request, issue.project)
         if not err:
+            old_deadline = issue.deadline
             for k, val in form.items():
                 setattr(issue, k, val)
             issue.save()
+            if old_deadline and old_deadline != issue.deadline:
+                log(issue, request.user, f"데드라인을 {old_deadline:%m.%d}에서 {issue.deadline:%m.%d}(으)로 바꿨습니다")
             err = save_images(request, issue)
             log(issue, request.user, "제보 내용을 수정했습니다")
             if err:

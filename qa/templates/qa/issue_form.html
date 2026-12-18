@@ -8,12 +8,14 @@
   <div class="row" id="parts">{% for k, l in parts %}<label class="btn"><input type="radio" name="part" value="{{ k }}" {% if form.part == k %}checked{% endif %} style="display:none"><span>{{ l }}</span></label>{% endfor %}</div>
   <div id="cat-box"><label class="f">카테고리 <i>*</i></label>
   <select name="category"><option value="">카테고리 선택</option>{% for c in categories %}<option value="{{ c.pk }}" data-part="{{ c.part }}" {% if form.category.pk == c.pk %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
-  <label class="f">제목 <i>*</i></label><input type="text" name="title" maxlength="200" required value="{{ form.title }}">
+  <label class="f">프로젝트명 <i>*</i></label><input type="text" name="title" maxlength="200" required value="{{ form.title }}">
+  <div id="purpose-box"><label class="f">목적 및 의도 <i>*</i></label><textarea name="purpose" placeholder="왜 하는지, 무엇을 이루려는지">{{ form.purpose }}</textarea></div>
   <label class="f" data-label="0">문제 설명</label><textarea name="body" required>{{ form.body }}</textarea>
   <label class="f" data-label="1">재현 방법</label><textarea name="repro">{{ form.repro }}</textarea>
   <label class="f" data-label="2">실행 환경</label><textarea name="env" style="min-height:70px">{{ form.env }}</textarea>
   <label class="f">우선순위 <i>*</i></label>
   <select name="priority">{% for k, l in priorities %}<option value="{{ k }}" {% if form.priority == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <label class="f">데드라인 <i>*</i></label><input type="date" name="deadline" required value="{{ form.deadline|date:'Y-m-d' }}" style="max-width:220px">
   <label class="f">이미지 첨부</label>
   <div data-images><div class="drop">파일을 끌어다 놓거나, 캡처한 화면을 ⌘+V(윈도우는 Ctrl+V)로 붙여 넣을 수 있습니다.<br><small>JPEG, PNG, WebP · 한 장당 10MB · 본문과 댓글을 합쳐 최대 10장</small></div>
     <input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple hidden><div class="thumbs"></div></div>
@@ -30,6 +32,9 @@
     const hasOptions = [...sel.options].some(o => o.value && !o.hidden);
     document.getElementById("cat-box").hidden = !hasOptions;
     sel.required = hasOptions && part === "dev";
+    const purpose = document.getElementById("purpose-box");
+    purpose.hidden = part !== "plan";
+    purpose.querySelector("textarea").required = part === "plan";
     document.querySelectorAll("#parts .btn").forEach(b => b.classList.toggle("pri", b.querySelector("input").checked));
   };
   document.querySelectorAll("input[name=part]").forEach(r => r.addEventListener("change", sync));

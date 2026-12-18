@@ -1,9 +1,10 @@
-from datetime import date
+from datetime import date, timedelta
 from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
+from django.utils import timezone
 
 from .models import Category, Issue, Member, Project
 
@@ -22,7 +23,7 @@ class Smoke(TestCase):
 
     def test_flow(self):
         pid = self.p.pk
-        r = self.client.post(f"/projects/{pid}/issues/new/", {
+        r = self.client.post(f"/projects/{pid}/issues/new/", {"deadline": "2026-12-31",
             "category": self.cat.pk, "title": "제목", "body": "내용", "priority": "high",
             "images": SimpleUploadedFile("a.png", PNG, "image/png")})
         i = Issue.objects.get()
@@ -44,7 +45,7 @@ class Smoke(TestCase):
         self.client.force_login(self.out)
         self.assertEqual(self.client.get(f"/projects/{self.p.pk}/").status_code, 404)
         self.client.force_login(self.me)
-        self.client.post(f"/projects/{self.p.pk}/issues/new/", {
+        self.client.post(f"/projects/{self.p.pk}/issues/new/", {"deadline": "2026-12-31",
             "category": self.cat.pk, "title": "t", "body": "b", "priority": "low",
             "images": SimpleUploadedFile("a.png", b"not an image", "image/png")})
         self.assertEqual(Issue.objects.get().attachments.count(), 0)
@@ -59,7 +60,7 @@ class Smoke(TestCase):
         url = "https://discord.com/api/webhooks/123/abc-DEF"
         self.client.post(f"/projects/{self.p.pk}/settings/?tab=notifications", {"do": "notify_save", "webhook_url": url, "enabled": "on"})
         with mock.patch("qa.notify.post") as post:
-            self.client.post(f"/projects/{self.p.pk}/issues/new/", {"category": self.cat.pk, "title": "t", "body": "b", "priority": "low"})
+            self.client.post(f"/projects/{self.p.pk}/issues/new/", {"deadline": "2026-12-31", "category": self.cat.pk, "title": "t", "body": "b", "priority": "low"})
         self.assertEqual(post.call_args[0][0], url)
         self.assertEqual(self.p.notifications.get().state, "sent")
         with mock.patch("qa.notify.post") as post:
@@ -125,8 +126,8 @@ class Parts(TestCase):
         self.client.force_login(self.me)
 
     def post(self, part, cat, body="내용"):
-        return self.client.post(f"/projects/{self.p.pk}/issues/new/", {
-            "part": part, "category": cat.pk, "title": "t", "body": body, "priority": "low"})
+        return self.client.post(f"/projects/{self.p.pk}/issues/new/", {"deadline": "2026-12-31",
+            "part": part, "category": cat.pk, "title": "t", "body": body, "priority": "low", "purpose": "목적"})
 
     def test_part_rules(self):
         self.post("design", self.design)
@@ -134,7 +135,7 @@ class Parts(TestCase):
         self.post("design", self.dev)    # 개발 전용 카테고리는 디자인 제보에 못 쓴다
         self.post("etc", self.common)    # 없는 파트
         self.post("dev", self.design)    # 개발 제보는 카테고리가 꼭 필요하다
-        self.client.post(f"/projects/{self.p.pk}/issues/new/", {"part": "plan", "title": "t", "body": "b", "priority": "low"})  # 기획은 카테고리 없이도 된다
+        self.client.post(f"/projects/{self.p.pk}/issues/new/", {"deadline": "2026-12-31", "part": "plan", "title": "t", "body": "b", "priority": "low", "purpose": "목적"})  # 기획은 카테고리 없이도 된다
         self.assertEqual(sorted(Issue.objects.values_list("part", flat=True)), ["design", "plan", "plan"])
 
     def test_list_filter(self):
@@ -145,3 +146,16 @@ class Parts(TestCase):
         self.assertEqual([i.part for i in self.client.get(url + "?part=design").context["page"]], ["design"])
         self.assertEqual(self.client.get(url + "?part=design").context["part_tabs"][2], ("design", "디자인", 1))
         self.assertEqual(self.client.get(url + "issues/new/?part=plan").context["form"]["part"], "plan")
+
+    def test_deadline_and_purpose(self):
+        new = f"/projects/{self.p.pk}/issues/new/"
+        base = {"category": self.common.pk, "title": "t", "body": "b", "priority": "low"}
+        self.client.post(new, {**base, "part": "design"})                                   # 데드라인이 없으면 안 된다
+        self.client.post(new, {**base, "part": "plan", "deadline": "2026-12-31"})           # 기획은 목적 및 의도가 꼭 필요하다
+        self.client.post(new, {**base, "part": "design", "deadline": "2026-12-31", "purpose": "x"})  # 기획이 아니면 목적은 버린다
+        i = Issue.objects.get()
+        self.assertEqual((i.part, i.purpose, str(i.deadline)), ("design", "", "2026-12-31"))
+        i.deadline = timezone.localdate() - timedelta(days=2)
+        self.assertEqual(i.days_left, -2)
+        i.status = "done"
+        self.assertIsNone(i.days_left)

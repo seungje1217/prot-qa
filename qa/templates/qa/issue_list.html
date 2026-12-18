@@ -9,7 +9,7 @@
   <div class="stabs" style="padding-top:0">{% for key, label, n in tabs %}<a class="{% if tab == key %}on{% endif %}" href="?s={{ key }}&part={{ part }}">{{ label }}<span class="n">{{ n }}</span></a>{% endfor %}</div>
   <form class="filters" method="get">
     <input type="hidden" name="s" value="{{ tab }}"><input type="hidden" name="part" value="{{ part }}">
-    <input type="text" name="q" value="{{ g.q }}" placeholder="제목이나 내용으로 검색">
+    <input type="text" name="q" value="{{ g.q }}" placeholder="프로젝트명이나 내용으로 검색">
     <select name="cat"><option value="">모든 카테고리</option>{% for c in categories %}<option value="{{ c.pk }}" {% if g.cat == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
     <select name="who"><option value="">모든 담당자</option><option value="none" {% if g.who == "none" %}selected{% endif %}>미배정</option>{% for m in members %}<option value="{{ m.pk }}" {% if g.who == m.pk|stringformat:"s" %}selected{% endif %}>{{ m.first_name|default:m.username }}</option>{% endfor %}</select>
     <select name="pri"><option value="">모든 우선순위</option>{% for k, l in priorities %}<option value="{{ k }}" {% if g.pri == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
@@ -17,11 +17,12 @@
     <button class="btn">검색</button>
   </form>
   {% if page.object_list %}
-  <table class="list"><thead><tr><th>상태</th><th>제목</th><th>카테고리</th><th class="hide-m">우선순위</th><th class="hide-m">담당자</th><th class="hide-m">작성자</th><th class="hide-m">최근 변경</th></tr></thead><tbody>
+  <table class="list"><thead><tr><th>상태</th><th>프로젝트명</th><th>카테고리</th><th>데드라인</th><th class="hide-m">우선순위</th><th class="hide-m">담당자</th><th class="hide-m">작성자</th><th class="hide-m">최근 변경</th></tr></thead><tbody>
   {% for i in page %}<tr>
     <td><span class="chip s-{{ i.status }}">{{ i.get_status_display }}</span></td>
     <td><a class="t" href="{% url 'issue' i.pk %}"><span class="chip part p-{{ i.part }}">{{ i.get_part_display }}</span><em>#{{ i.number }}</em>{{ i.title }}</a>{% if i.ncomments %}<div class="c">댓글 {{ i.ncomments }}</div>{% endif %}</td>
     <td>{% if i.category %}<span class="chip cat"><span class="dot" style="background:{{ i.category.color }}"></span>{{ i.category.name }}</span>{% endif %}</td>
+    <td>{% include "qa/_deadline.html" with issue=i %}</td>
     <td class="hide-m">{{ i.get_priority_display }}</td>
     <td class="hide-m muted">{{ i.assignee_name }}</td>
     <td class="hide-m muted">{{ i.author.first_name|default:i.author.username }}</td>

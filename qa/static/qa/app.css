@@ -144,3 +144,4 @@ details[open] summary{margin-bottom:10px}
 .chip.part{background:#eef1f6;color:var(--sub);margin-right:6px}
 .chip.p-dev{background:#e0ecff;color:#1d4ed8}.chip.p-design{background:#fce7f3;color:#be185d}.chip.p-plan{background:#e6f6ec;color:#15803d}
 .stabs.parts{padding-bottom:4px}.stabs.parts a{font-weight:800}
+.dl{white-space:nowrap}.dl.soon{color:#b45309;font-weight:700}.dl.late{color:var(--red);font-weight:700}

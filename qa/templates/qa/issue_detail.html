@@ -14,6 +14,7 @@
   </div>
   <div class="sec-tabs"><a href="#body">{{ issue.labels.0 }}</a><a href="#comments">댓글 {{ comments|length }}</a></div>
   <div class="pad blk" id="body" style="padding-top:8px">
+    {% if issue.purpose %}<h4>목적 및 의도</h4><div class="prose">{{ issue.purpose }}</div>{% endif %}
     <h4>{{ issue.labels.0 }}</h4><div class="prose">{{ issue.body }}</div>
     {% if issue.repro %}<h4>{{ issue.labels.1 }}</h4><div class="prose">{{ issue.repro }}</div>{% endif %}
     {% if issue.env %}<h4>{{ issue.labels.2 }}</h4><div class="prose">{{ issue.env }}</div>{% endif %}
@@ -33,6 +34,7 @@
 <aside class="card pad aside">
   <b>처리 상태</b><div style="margin-top:8px"><span class="chip s-{{ issue.status }}">{{ issue.get_status_display }}</span></div>
   <dl><dt>파트</dt><dd>{{ issue.get_part_display }}</dd><dt>담당자</dt><dd>{{ issue.assignee_name }}</dd>
+    <dt>데드라인</dt><dd>{% include "qa/_deadline.html" %}</dd>
     <dt>우선순위</dt><dd>{{ issue.get_priority_display }}</dd><dt>최근 변경</dt><dd>{{ issue.updated|date:"m.d H:i" }}</dd></dl>
   {% if issue.status == "open" %}<p class="hint">담당을 맡으면 '확인 중'으로 바뀝니다.</p>{% endif %}
   <form method="post" action="{% url 'issue_action' issue.pk %}">{% csrf_token %}

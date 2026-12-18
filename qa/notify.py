@@ -55,6 +55,7 @@ def issue_embed(issue, headline, extra=""):
             {"name": "상태", "value": issue.get_status_display(), "inline": True},
             {"name": "우선순위", "value": issue.get_priority_display(), "inline": True},
             {"name": "담당자", "value": name(issue.assignee) if issue.assignee else "미배정", "inline": True},
+            {"name": "데드라인", "value": f"{issue.deadline:%Y.%m.%d}" if issue.deadline else "없음", "inline": True},
         ],
     }]}
 

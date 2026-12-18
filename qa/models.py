@@ -61,6 +61,10 @@ class Issue(models.Model):
     body = models.TextField()
     repro = models.TextField(blank=True)
     env = models.TextField(blank=True)
+    # 기획만 적는 칸
+    purpose = models.TextField("목적 및 의도", blank=True)
+    # 새로 쓰거나 고칠 때는 꼭 받는다. 이 칸이 생기기 전에 쓴 제보는 비어 있다
+    deadline = models.DateField("데드라인", null=True, blank=True)
     category = models.ForeignKey(Category, null=True, on_delete=models.SET_NULL)
     part = models.CharField(max_length=10, choices=PART, default="dev")
     priority = models.CharField(max_length=10, choices=PRIORITY, default="normal")
@@ -86,6 +90,13 @@ class Issue(models.Model):
     @property
     def labels(self):
         return PART_FIELDS[self.part]
+
+    @property
+    def days_left(self):
+        """데드라인까지 남은 날. 완료했거나 데드라인이 없으면 None"""
+        if not self.deadline or self.status == "done":
+            return None
+        return (self.deadline - timezone.localdate()).days
 
     @property
     def assignee_name(self):
