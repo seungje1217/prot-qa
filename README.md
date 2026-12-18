@@ -1,10 +1,10 @@
 # PROT-QA
 
-PROT 팀이 함께 쓰는 **제보 게시판 + 공유 일정**. 제보는 **개발·디자인·기획** 세 파트로 나눠 올린다. 새 제보·일정이 올라오면 디스코드로 알림이 간다. (Django, SQLite)
+PROT 팀이 함께 쓰는 **제보 게시판 + 공유 일정 + 개인 일정**. 제보는 **개발·디자인·기획** 세 파트로 나눠 올리고 데드라인을 정한다. 새 제보·일정과 데드라인 하루 전에 디스코드로 알림이 간다. (Django, SQLite)
 
 ## 화면
 
-디자인은 PROT 로고색(주황빛 빨강 `#E25241`)과 짙은 남색 사이드바를 쓴다. 아래 화면의 제보·일정은 캡처용 예시다.
+디자인은 PROT 로고색(주황빛 빨강 `#E25241`)과 짙은 남색 사이드바를 쓴다. 아래 화면의 제보·일정은 캡처용 예시이고, 데드라인 칸과 개인 일정이 생기기 전에 찍은 것이다.
 
 | 제보 목록 | 제보 상세 |
 |---|---|
@@ -51,7 +51,21 @@ python3 -m venv .venv
 
 ## 서버에 반영하기
 
-코드를 받은 뒤 `.venv/bin/python manage.py migrate` 를 한 번 하고 서버를 다시 켠다. 요약과 데드라인 알림은 `.venv/bin/python manage.py send_digest` 를 **5분마다** 돌려야(cron 또는 작업 스케줄러) 보내진다 (Windows 는 `scripts/run-windows.ps1` 이 시작할 때 `migrate` 를 한다). 이 마이그레이션이 개발 카테고리 3개를 만들고, 같은 이름이 이미 있으면 개발 전용으로 바꾼다.
+코드를 받은 뒤 `.venv/bin/python manage.py migrate` 를 한 번 하고 서버를 다시 켠다 (Windows 는 `scripts/run-windows.ps1` 이 시작할 때 `migrate` 를 한다). 마이그레이션이 하는 일:
+- 개발 카테고리 3개(Android·Web·iOS)를 만든다. 같은 이름이 이미 있으면 개발 전용으로 바꾼다.
+- 제보에 목적 및 의도·데드라인 칸을, 개인 일정용 테이블을 만든다. 기존 제보의 데드라인은 비어 있다.
+
+### 알림 스케줄 (꼭 설정)
+
+매일 요약과 **데드라인 하루 전 알림**은 서버가 스스로 보내지 않는다. 아래 명령을 **5분마다** 돌려야 한다.
+
+```bash
+.venv/bin/python manage.py send_digest
+```
+
+- macOS·Linux: cron 에 등록한다. 예) `*/5 * * * * cd /서버/경로 && .venv/bin/python manage.py send_digest`
+- Windows: 작업 스케줄러에서 5분마다 `.venv\Scripts\python manage.py send_digest` 를 실행하게 한다 (`scripts/run-windows.ps1` 은 스케줄을 만들어 주지 않는다).
+- 프로젝트 설정의 알림이 **켜져 있어야** 보낸다. 요약 시각(기본 오전 9시)이 지난 뒤 처음 도는 때 한 번 보내고, 같은 데드라인은 다시 보내지 않는다.
 
 ## 멤버 추가
 
