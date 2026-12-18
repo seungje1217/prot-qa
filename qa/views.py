@@ -13,8 +13,8 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from . import notify
-from .models import (PART, PART_FIELDS, PRIORITY, STATUS, Attachment, Category, Comment, Event, History, Issue,
-                     Member, NotifyConfig, Notification, Project)
+from .models import (PART, PART_FIELDS, PRIORITY, STATUS, Attachment, Availability, Category, Comment, Event, History,
+                     Issue, Member, NotifyConfig, Notification, Project)
 
 User = get_user_model()
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -23,6 +23,7 @@ IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 IMAGE_MAGIC = (b"\xff\xd8\xff", b"\x89PNG", b"RIFF")
 MAX_IMAGES, MAX_BYTES = 10, 10 * 1024 * 1024
 STATUS_LABEL, PRIORITY_LABEL, PART_LABEL = dict(STATUS), dict(PRIORITY), dict(PART)
+PART_COLOR = {"dev": "#2563eb", "design": "#db2777", "plan": "#16a34a"}  # 제보 목록의 파트 칩 색과 같다
 
 
 def name(u):
@@ -312,15 +313,27 @@ def calendar_view(request, pid):
         while d <= min(e.end_date, last):
             by_day.setdefault(d, []).append(e)
             d += timedelta(days=1)
+    # 제보는 등록한 날부터 데드라인까지 자동으로 일정에 나온다 (완료한 제보는 흐리게)
+    issue_days, cells = {}, {}
+    for i in project.issues.filter(deadline__isnull=False):
+        start = min(timezone.localtime(i.created).date(), i.deadline)
+        d = max(start, first)
+        while d <= min(i.deadline, last):
+            issue_days.setdefault(d, []).append(i)
+            cells.setdefault(d, []).append({"title": ("마감 " if d == i.deadline else "") + f"#{i.number} {i.title}",
+                                            "color": PART_COLOR[i.part], "x": i.status == "done"})
+            d += timedelta(days=1)
     try:
         selected = date.fromisoformat(g.get("day", ""))
     except ValueError:
         selected = today if first <= today <= last else month
-    rows = [[{"date": d, "events": by_day.get(d, []), "other": d.month != month.month} for d in w] for w in weeks]
+    rows = [[{"date": d, "items": [{"title": e.title, "color": e.color, "x": e.cancelled} for e in by_day.get(d, [])] + cells.get(d, []),
+              "other": d.month != month.month} for d in w] for w in weeks]
     prev_m, next_m = (month - timedelta(days=1)).replace(day=1), (month + timedelta(days=31)).replace(day=1)
     return render(request, "qa/calendar.html", {
         "project": project, "active": "calendar", "month": month, "rows": rows, "today": today,
-        "selected": selected, "selected_events": by_day.get(selected, []), "view": g.get("view", "month"),
+        "selected": selected, "selected_events": by_day.get(selected, []), "selected_issues": issue_days.get(selected, []),
+        "view": g.get("view", "month"),
         "prev": prev_m.strftime("%Y-%m"), "next": next_m.strftime("%Y-%m"), "g": g,
         "kinds": project.events.exclude(kind="").values_list("kind", flat=True).distinct(),
         "month_events": [e for e in events if e.end_date >= month and e.start_date < next_m],
@@ -448,4 +461,57 @@ def settings_view(request, pid):
         "notes": project.notifications.select_related("issue")[:20],
         "days": list(enumerate("월화수목금토일")), "chosen_days": cfg.digest_days.split(","),
         "hours": range(24),
+    })
+
+
+# ---- 개인 일정 (주간 근무 가능 시간표) ----
+
+def hhmm(m):
+    return f"{m // 60:02d}:{m % 60:02d}"
+
+
+@login_required
+def schedule_view(request, pid):
+    project, _ = project_ctx(request, pid)
+    members = members_of(project)
+    if request.method == "POST":
+        p, mine = request.POST, project.availabilities.filter(user=request.user)
+        back = redirect(f"/projects/{pid}/schedule/")
+        if p.get("do") == "del":
+            mine.filter(pk=p.get("id") or 0).delete()  # 내 것만 지울 수 있다
+        elif p.get("do") == "add":
+            days = sorted({int(d) for d in p.getlist("days") if d in "0123456" and d})
+            try:
+                s, e = int(p.get("start")), int(p.get("end"))
+            except (TypeError, ValueError):
+                s = e = 0
+            if not days or not (0 <= s < e <= 1440):
+                messages.error(request, "요일을 고르고, 끝나는 시각이 시작 시각보다 늦게 해 주세요.")
+            else:
+                clash = [d for d in days if mine.filter(weekday=d, start_min__lt=e, end_min__gt=s).exists()]
+                if clash:
+                    messages.error(request, "이미 등록한 시간과 겹치는 요일이 있습니다: " + ", ".join("월화수목금토일"[d] for d in clash))
+                else:
+                    note = p.get("note", "").strip()[:30]
+                    Availability.objects.bulk_create([Availability(project=project, user=request.user, weekday=d, start_min=s, end_min=e, note=note) for d in days])
+                    messages.success(request, "근무 가능 시간을 등록했습니다.")
+        return back
+    allv = list(project.availabilities.all())
+    first_h = min([9] + [b.start_min // 60 for b in allv])
+    last_h = max([22] + [-(-b.end_min // 60) for b in allv])
+    hour = 30  # 한 시간의 높이(px). 모든 팀원의 시간표가 같은 눈금을 쓴다
+    tables = []
+    for m in sorted(members, key=lambda m: m != request.user):  # 내 시간표가 맨 위
+        mine_blocks = [b for b in allv if b.user_id == m.pk]
+        tables.append({"user": m, "is_me": m == request.user, "count": len(mine_blocks), "cols": [{"label": l, "blocks": [
+            {"id": b.pk, "top": (b.start_min - first_h * 60) * hour / 60, "height": (b.end_min - b.start_min) * hour / 60,
+             "text": f"{hhmm(b.start_min)}–{hhmm(b.end_min)}", "note": b.note}
+            for b in mine_blocks if b.weekday == i]} for i, l in enumerate("월화수목금토일")]})
+    team = {}
+    for a in allv:
+        team.setdefault(a.weekday, []).append(f"{name(a.user)} {hhmm(a.start_min)}–{hhmm(a.end_min)}")
+    return render(request, "qa/schedule.html", {
+        "project": project, "active": "schedule", "tables": tables, "hours": [{"label": f"{h}", "top": (h - first_h) * hour} for h in range(first_h, last_h)],
+        "grid_height": (last_h - first_h) * hour, "hour_px": hour, "days": list(enumerate("월화수목금토일")),
+        "times": [(m, hhmm(m)) for m in range(0, 1441, 30)], "team": [(l, team.get(i, [])) for i, l in enumerate("월화수목금토일")],
     })

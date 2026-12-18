@@ -65,6 +65,8 @@ class Issue(models.Model):
     purpose = models.TextField("목적 및 의도", blank=True)
     # 새로 쓰거나 고칠 때는 꼭 받는다. 이 칸이 생기기 전에 쓴 제보는 비어 있다
     deadline = models.DateField("데드라인", null=True, blank=True)
+    # 하루 전 알림을 보낸 데드라인. 데드라인을 바꾸면 다시 알린다
+    reminded_for = models.DateField(null=True, blank=True)
     category = models.ForeignKey(Category, null=True, on_delete=models.SET_NULL)
     part = models.CharField(max_length=10, choices=PART, default="dev")
     priority = models.CharField(max_length=10, choices=PRIORITY, default="normal")
@@ -191,3 +193,16 @@ class Notification(models.Model):
 
     class Meta:
         ordering = ["-created"]
+
+
+class Availability(models.Model):
+    """개인 일정: 한 주마다 반복되는 근무 가능 시간 (에브리타임 시간표처럼). 알림은 없다."""
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="availabilities")
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="availabilities")
+    weekday = models.PositiveSmallIntegerField()  # 월=0 … 일=6
+    start_min = models.PositiveSmallIntegerField()  # 자정부터 지난 분 (9시 = 540)
+    end_min = models.PositiveSmallIntegerField()  # 24시 = 1440
+    note = models.CharField(max_length=30, blank=True)
+
+    class Meta:
+        ordering = ["weekday", "start_min"]

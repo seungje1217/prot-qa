@@ -18,5 +18,6 @@ urlpatterns = [
     path("projects/<int:pid>/calendar/new/", v.event_form, name="event_new"),
     path("projects/<int:pid>/calendar/<int:eid>/edit/", v.event_form, name="event_edit"),
     path("projects/<int:pid>/calendar/<int:eid>/cancel/", v.event_cancel, name="event_cancel"),
+    path("projects/<int:pid>/schedule/", v.schedule_view, name="schedule"),
     path("projects/<int:pid>/settings/", v.settings_view, name="settings"),
 ]

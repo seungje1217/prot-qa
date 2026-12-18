@@ -6,7 +6,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.utils import timezone
 
-from .models import Category, Issue, Member, Project
+from .models import Availability, Category, Issue, Member, NotifyConfig, Project
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 20
 
@@ -159,3 +159,65 @@ class Parts(TestCase):
         self.assertEqual(i.days_left, -2)
         i.status = "done"
         self.assertIsNone(i.days_left)
+
+
+class Planning(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.me = User.objects.create_user("a", password="pw123456", first_name="에이")
+        self.you = User.objects.create_user("b", password="pw123456", first_name="비")
+        self.p = Project.objects.create(name="P")
+        for u in (self.me, self.you):
+            Member.objects.create(project=self.p, user=u, role="member")
+        self.client.force_login(self.me)
+        self.today = timezone.localdate()
+
+    def issue(self, days, status="open", part="plan", **kw):
+        return Issue.objects.create(project=self.p, author=self.me, title="제보", body="b", part=part, status=status,
+                                    deadline=self.today + timedelta(days=days), **kw)
+
+    def test_calendar_shows_issue_until_deadline(self):
+        self.issue(3)
+        r = self.client.get(f"/projects/{self.p.pk}/calendar/?day={self.today + timedelta(days=3)}")
+        shown = [c for row in r.context["rows"] for c in row if any("제보" in i["title"] for i in c["items"])]
+        days = {c["date"] for c in shown if c["date"].month == self.today.month} | {c["date"] for c in shown}
+        self.assertIn(self.today + timedelta(days=3), days)
+        self.assertIn(self.today, days)                       # 등록한 날부터
+        self.assertEqual(len(r.context["selected_issues"]), 1)  # 선택한 날(데드라인)에 목록으로도 나온다
+        self.assertTrue(any(i["title"].startswith("마감 ") for c in shown for i in c["items"]))
+
+    def test_schedule_add_overlap_delete(self):
+        url = f"/projects/{self.p.pk}/schedule/"
+        self.client.post(url, {"do": "add", "days": ["0", "2"], "start": "540", "end": "1080", "note": "재택"})
+        self.assertEqual(Availability.objects.filter(user=self.me).count(), 2)
+        self.client.post(url, {"do": "add", "days": ["0"], "start": "600", "end": "700"})   # 겹친다
+        self.client.post(url, {"do": "add", "days": ["1"], "start": "700", "end": "600"})   # 끝이 더 빠르다
+        self.client.post(url, {"do": "add", "start": "540", "end": "600"})                  # 요일이 없다
+        self.assertEqual(Availability.objects.count(), 2)
+        other = Availability.objects.create(project=self.p, user=self.you, weekday=3, start_min=600, end_min=700)
+        self.client.post(url, {"do": "del", "id": other.pk})                                # 남의 것은 못 지운다
+        self.assertTrue(Availability.objects.filter(pk=other.pk).exists())
+        shown = {tb["user"]: tb["count"] for tb in self.client.get(url).context["tables"]}  # 모든 팀원의 시간표가 한 화면에 나온다
+        self.assertEqual(shown, {self.me: 2, self.you: 1})
+        self.client.post(url, {"do": "del", "id": Availability.objects.filter(user=self.me).first().pk})
+        self.assertEqual(Availability.objects.filter(user=self.me).count(), 1)
+
+    def test_deadline_reminder(self):
+        from qa import notify
+        NotifyConfig.objects.create(project=self.p, webhook_url="https://discord.com/api/webhooks/1/a", enabled=True)
+        due, done, later = self.issue(1), self.issue(1, status="done"), self.issue(2)
+        with mock.patch("qa.notify.post") as post:
+            notify.deadline_reminder(self.p, self.today)
+            notify.deadline_reminder(self.p, self.today)          # 같은 날 다시 돌려도 한 번만
+        self.assertEqual(post.call_count, 1)
+        text = post.call_args[0][1]["embeds"][0]["description"]
+        self.assertIn(f"#{due.number} ", text)
+        self.assertNotIn(f"#{done.number} ", text)                # 완료한 제보는 알리지 않는다
+        self.assertNotIn(f"#{later.number} ", text)
+        due.refresh_from_db()
+        due.deadline += timedelta(days=0)
+        due.reminded_for = None                                   # 데드라인을 바꾸면 다시 알린다
+        due.save()
+        with mock.patch("qa.notify.post") as post:
+            notify.deadline_reminder(self.p, self.today)
+        self.assertEqual(post.call_count, 1)

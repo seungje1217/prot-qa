@@ -145,3 +145,13 @@ details[open] summary{margin-bottom:10px}
 .chip.p-dev{background:#e0ecff;color:#1d4ed8}.chip.p-design{background:#fce7f3;color:#be185d}.chip.p-plan{background:#e6f6ec;color:#15803d}
 .stabs.parts{padding-bottom:4px}.stabs.parts a{font-weight:800}
 .dl{white-space:nowrap}.dl.soon{color:#b45309;font-weight:700}.dl.late{color:var(--red);font-weight:700}
+.tt-wrap{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.tt-head,.tt-body{display:grid;grid-template-columns:34px repeat(7,minmax(0,1fr))}
+.tt-head{background:#fafbfc;border-bottom:1px solid var(--line);text-align:center;font-weight:700;font-size:12.5px;color:var(--sub)}.tt-head b{padding:9px 0;font-weight:700}
+.tt-hours{position:relative}.tt-hours span{position:absolute;right:5px;font-size:11px;color:var(--sub);transform:translateY(-6px)}
+.tt-col{position:relative;border-left:1px solid var(--line);background-image:linear-gradient(var(--line) 1px,transparent 1px)}
+.tt-block{position:absolute;left:2px;right:2px;background:var(--pri-l);border:1px solid var(--accent);border-radius:7px;padding:3px 6px;font-size:11.5px;line-height:1.35;overflow:hidden;color:var(--pri-d)}
+.tt-block b{display:block}.tt-block span{display:block;color:var(--text)}
+.tt-block form{position:absolute;top:1px;right:2px}.tt-block button{border:0;background:none;color:var(--pri-d);font-size:16px;line-height:1;cursor:pointer;padding:0 3px}
+.tt-card{margin-bottom:22px}.tt-card:last-child{margin-bottom:0}
+.tt-block{font-size:11px;padding:2px 5px;line-height:1.25}

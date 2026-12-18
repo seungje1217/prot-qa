@@ -103,3 +103,20 @@ def event_event(event, headline):
         "description": f"**{headline}**" + (f"\n{event.description[:300]}" if event.description else ""),
         "color": int(event.color.lstrip("#"), 16), "fields": fields}]}
     send(event.project, f"일정 {event.title}", payload)
+
+
+def deadline_reminder(project, today=None):
+    """내일이 데드라인인 미완료 제보를 한 번에 모아 알린다. 같은 데드라인으로는 다시 보내지 않는다."""
+    from datetime import timedelta
+    tomorrow = (today or timezone.localdate()) + timedelta(days=1)
+    issues = list(project.issues.filter(deadline=tomorrow).exclude(status="done").exclude(reminded_for=tomorrow)
+                  .select_related("assignee"))
+    if not issues:
+        return None
+    project.issues.filter(pk__in=[i.pk for i in issues]).update(reminded_for=tomorrow)  # 보내지 못해도 다시 시도하지 않는다
+    lines = "\n".join(
+        f"• [{i.get_part_display()}] [#{i.number} {i.title}]({settings.SITE_URL}/issues/{i.pk}/) · 담당 {name(i.assignee) if i.assignee else '미배정'}"[:200]
+        for i in issues[:15])
+    payload = {"embeds": [{"title": f"⏰ 내일 마감 {len(issues)}건", "color": 0xDC2626,
+                           "description": f"{tomorrow:%Y.%m.%d} 데드라인인 미완료 제보입니다.\n{lines}"}]}
+    return send(project, f"{project.name} 내일 마감 {len(issues)}건", payload)

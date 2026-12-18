@@ -20,8 +20,8 @@
   {% else %}
   <div class="grid">{% for w in weekdays %}<div class="h">{{ w }}</div>{% endfor %}
     {% for row in rows %}{% for c in row %}<a class="d {% if c.other %}other{% endif %} {% if c.date == today %}today{% endif %} {% if c.date == selected %}sel{% endif %}" href="?month={{ month|date:'Y-m' }}&day={{ c.date|date:'Y-m-d' }}{{ keep }}">
-      <span class="n">{{ c.date.day }}</span>{% for e in c.events|slice:":3" %}<span class="ev {% if e.cancelled %}x{% endif %}" style="background:{{ e.color }}">{{ e.title }}</span>{% endfor %}
-      {% if c.events|length > 3 %}<div class="more">+{{ c.events|length|add:"-3" }}개 더</div>{% endif %}</a>{% endfor %}{% endfor %}</div>
+      <span class="n">{{ c.date.day }}</span>{% for e in c.items|slice:":4" %}<span class="ev {% if e.x %}x{% endif %}" style="background:{{ e.color }}">{{ e.title }}</span>{% endfor %}
+      {% if c.items|length > 4 %}<div class="more">+{{ c.items|length|add:"-4" }}개 더</div>{% endif %}</a>{% endfor %}{% endfor %}</div>
   {% endif %}
 </div>
 <div class="r">
@@ -33,7 +33,10 @@
     {% for i in e.issues.all %}<small><a href="{% url 'issue' i.pk %}" style="color:var(--pri-d)">#{{ i.number }} {{ i.title|truncatechars:24 }}</a></small>{% endfor %}
     <div class="row" style="margin-top:8px"><a class="btn sm" href="{% url 'event_edit' project.pk e.pk %}">수정</a>
       <form method="post" action="{% url 'event_cancel' project.pk e.pk %}">{% csrf_token %}<button class="btn sm">{% if e.cancelled %}취소 해제{% else %}일정 취소{% endif %}</button></form></div></div>
-  {% empty %}<p class="muted">등록된 일정이 없습니다.</p><a style="color:var(--pri-d);font-weight:700" href="{% url 'event_new' project.pk %}?day={{ selected|date:'Y-m-d' }}">이 날에 일정 추가</a>{% endfor %}
+  {% empty %}{% if not selected_issues %}<p class="muted">등록된 일정이 없습니다.</p>{% endif %}<a style="color:var(--pri-d);font-weight:700" href="{% url 'event_new' project.pk %}?day={{ selected|date:'Y-m-d' }}">이 날에 일정 추가</a>{% endfor %}
+  {% if selected_issues %}<h4 style="margin:22px 0 0">진행 중인 제보</h4>
+  {% for i in selected_issues %}<div class="evrow"><span class="chip part p-{{ i.part }}">{{ i.get_part_display }}</span><a class="tt" href="{% url 'issue' i.pk %}">#{{ i.number }} {{ i.title|truncatechars:26 }}</a>
+    <small>{{ i.get_status_display }} · 담당 {{ i.assignee_name }} · 데드라인 {{ i.deadline|date:"n월 j일" }}</small></div>{% endfor %}{% endif %}
   <h4 style="margin:28px 0 4px">다가오는 일정</h4>
   {% for e in upcoming %}<div class="evrow"><span class="dot" style="background:{{ e.color }}"></span> <span class="tt">{{ e.title }}</span><small>{{ e.start_date|date:"n월 j일 (D)" }}{% if e.kind %} · {{ e.kind }}{% endif %}</small></div>{% empty %}<p class="muted">없습니다.</p>{% endfor %}
 </div></div>

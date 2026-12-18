@@ -1,0 +1,35 @@
+{% extends "qa/base.html" %}
+{% block crumb %}<a href="/">프로젝트</a><span>/</span><a href="{% url 'issues' project.pk %}">{{ project.name }}</a><span>/</span><b>개인 일정</b>{% endblock %}
+{% block body %}
+<div class="head"><div><h1>개인 일정</h1><p class="sub-t">매주 반복되는 근무 가능 시간을 등록하면 팀원 모두의 시간표를 한 번에 볼 수 있어요. 알림은 가지 않습니다.</p></div></div>
+{% include "qa/_tabs.html" %}
+<div class="card cal">
+<div class="l">
+  {% for tb in tables %}<div class="tt-card"><div class="bar" style="margin-bottom:8px"><h2 style="font-size:17px">{{ tb.user.first_name|default:tb.user.username }}{% if tb.is_me %} (나){% endif %}</h2><span class="muted">{% if tb.count %}{{ tb.count }}개 등록{% else %}등록한 시간이 없어요{% endif %}</span></div>
+  <div class="tt-wrap">
+    <div class="tt-head"><span></span>{% for c in tb.cols %}<b>{{ c.label }}</b>{% endfor %}</div>
+    <div class="tt-body" style="height:{{ grid_height }}px">
+      <div class="tt-hours">{% for h in hours %}<span style="top:{{ h.top }}px">{{ h.label }}</span>{% endfor %}</div>
+      {% for c in tb.cols %}<div class="tt-col" style="background-size:100% {{ hour_px }}px">{% for b in c.blocks %}
+        <div class="tt-block" style="top:{{ b.top }}px;height:{{ b.height }}px"><b>{{ b.text }}</b>{% if b.note %}<span>{{ b.note }}</span>{% endif %}
+          {% if tb.is_me %}<form method="post">{% csrf_token %}<input type="hidden" name="do" value="del"><input type="hidden" name="id" value="{{ b.id }}"><button aria-label="삭제" title="삭제">×</button></form>{% endif %}</div>{% endfor %}</div>{% endfor %}
+    </div>
+  </div></div>{% endfor %}
+</div>
+<div class="r">
+  <h3 style="margin:0 0 4px;font-size:18px">근무 가능 시간 추가</h3>
+  <form method="post">{% csrf_token %}<input type="hidden" name="do" value="add">
+    <label class="f">요일 <i>*</i></label>
+    <div class="row" id="days">{% for i, l in days %}<label class="btn sm"><input type="checkbox" name="days" value="{{ i }}" style="display:none"><span>{{ l }}</span></label>{% endfor %}</div>
+    <label class="f">시작 <i>*</i></label>
+    <select name="start">{% for m, l in times %}{% if m < 1440 %}<option value="{{ m }}" {% if m == 540 %}selected{% endif %}>{{ l }}</option>{% endif %}{% endfor %}</select>
+    <label class="f">끝 <i>*</i></label>
+    <select name="end">{% for m, l in times %}{% if m > 0 %}<option value="{{ m }}" {% if m == 1080 %}selected{% endif %}>{{ l }}</option>{% endif %}{% endfor %}</select>
+    <label class="f">메모</label><input type="text" name="note" maxlength="30" placeholder="예: 재택, 오후만">
+    <button class="btn pri block" style="margin-top:14px">등록</button>
+  </form>
+  <h4 style="margin:26px 0 4px">팀 전체 (요일별)</h4>
+  {% for l, rows in team %}<div class="evrow"><span class="tt">{{ l }}</span>{% for t in rows %}<small>{{ t }}</small>{% empty %}<small>없음</small>{% endfor %}</div>{% endfor %}
+</div></div>
+<script>document.querySelectorAll("#days .btn").forEach(b => b.querySelector("input").addEventListener("change", () => b.classList.toggle("pri", b.querySelector("input").checked)));</script>
+{% endblock %}
